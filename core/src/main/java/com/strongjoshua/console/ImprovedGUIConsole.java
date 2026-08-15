@@ -45,6 +45,8 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.SnapshotArray;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.util.concurrent.atomic.AtomicLong;
+import no.elg.infiniteBootleg.core.events.api.ThreadType;
 
 /**
  * A simple console that allows live logging, and live execution of methods, from within an
@@ -597,11 +599,38 @@ public class ImprovedGUIConsole extends AbstractConsole {
     }
 
     private final StringBuilder labelStringBuilder = new StringBuilder("");
+    private long lastRefreshedFrameId = 0L;
+
+    final AtomicLong triedRefreshed = new AtomicLong(0L);
+    final AtomicLong refreshed = new AtomicLong(0L);
+    final AtomicLong failedAsyncRefreshed = new AtomicLong(0L);
+    final AtomicLong succeededAsyncRefreshed = new AtomicLong(0L);
 
     void refresh() {
+      triedRefreshed.incrementAndGet();
       if (disabled || hidden) {
         return;
       }
+
+      if (!ThreadType.RENDER.INSTANCE.isThreadType(Thread.currentThread())) {
+        Gdx.app.postRunnable(
+          () -> {
+            final long lastKnownFrameId = lastRefreshedFrameId;
+            long frameId = Gdx.graphics.getFrameId();
+            if (frameId > lastKnownFrameId) {
+              refresh();
+              lastRefreshedFrameId = frameId;
+              succeededAsyncRefreshed.incrementAndGet();
+            } else {
+              failedAsyncRefreshed.incrementAndGet();
+            }
+          });
+        return;
+      }
+      refreshed.incrementAndGet();
+      ThreadType.RENDER.INSTANCE.requireCorrectThreadType(
+        () -> "Can only refresh display on the main thread");
+
       Array<LogEntry> entries = log.getLogEntries();
       logEntries.clear();
 
