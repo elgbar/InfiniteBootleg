@@ -6,6 +6,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import no.elg.infiniteBootleg.core.util.launchOnAsyncSuspendable
 import no.elg.infiniteBootleg.core.util.launchOnEventsSuspendable
 import java.lang.Boolean.TRUE
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.reflect.KClass
 
@@ -80,19 +81,15 @@ object EventManager {
    * As the listener is only meant to listen to a single event it is not a requirement to have a strong reference to the [listener].
    */
   inline fun <reified T : Event> oneShotListener(listener: EventListener<T>) {
-    var handled = false // Prevents the listener from being called multiple times
+    val handled = AtomicBoolean(false)
     activeOneTimeRefListeners.incrementAndGet()
     oneShotStrongRefs.put(
       listener,
       registerListener<T> {
-        if (handled) {
-          return@registerListener
+        if (handled.compareAndSet(false, true)) {
+          listener.handle(it)
+          removeOneShotRef(listener)
         }
-        handled = true
-
-        listener.handle(it)
-
-        removeOneShotRef(listener)
       }
     )
   }
