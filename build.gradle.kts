@@ -122,7 +122,7 @@ subprojects {
       // https://kotlinlang.org/docs/compiler-reference.html#xreturn-value-checker (experimental in 2.4)
       freeCompilerArgs.add("-Xreturn-value-checker=full")
 
-      //https://kotlinlang.org/docs/compiler-reference.html#xcollection-literals  (experimental in 2.4)
+      // https://kotlinlang.org/docs/compiler-reference.html#xcollection-literals  (experimental in 2.4)
       freeCompilerArgs.add("-Xcollection-literals=complete")
 
       // https://kotlinlang.org/docs/compiler-reference.html#xname-based-destructuring (experimental in 2.4)

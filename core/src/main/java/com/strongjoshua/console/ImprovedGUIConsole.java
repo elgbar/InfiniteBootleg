@@ -614,22 +614,22 @@ public class ImprovedGUIConsole extends AbstractConsole {
 
       if (!ThreadType.RENDER.INSTANCE.isThreadType(Thread.currentThread())) {
         Gdx.app.postRunnable(
-          () -> {
-            final long lastKnownFrameId = lastRefreshedFrameId;
-            long frameId = Gdx.graphics.getFrameId();
-            if (frameId > lastKnownFrameId) {
-              refresh();
-              lastRefreshedFrameId = frameId;
-              succeededAsyncRefreshed.incrementAndGet();
-            } else {
-              failedAsyncRefreshed.incrementAndGet();
-            }
-          });
+            () -> {
+              final long lastKnownFrameId = lastRefreshedFrameId;
+              long frameId = Gdx.graphics.getFrameId();
+              if (frameId > lastKnownFrameId) {
+                refresh();
+                lastRefreshedFrameId = frameId;
+                succeededAsyncRefreshed.incrementAndGet();
+              } else {
+                failedAsyncRefreshed.incrementAndGet();
+              }
+            });
         return;
       }
       refreshed.incrementAndGet();
       ThreadType.RENDER.INSTANCE.requireCorrectThreadType(
-        () -> "Can only refresh display on the main thread");
+          () -> "Can only refresh display on the main thread");
 
       Array<LogEntry> entries = log.getLogEntries();
       logEntries.clear();
