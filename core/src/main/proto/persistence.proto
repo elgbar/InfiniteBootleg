@@ -180,7 +180,7 @@ message Entity {
 
   optional Killable killable = 16;
   optional Material material = 17;
-  optional Player player = 18;
+  //  optional  = 18;
   optional Vector2f velocity = 19;
   optional Explosive explosive = 20;
   optional OwnedContainer ownedContainer = 21;
@@ -222,10 +222,6 @@ message Entity {
   message Killable {
     int32 health = 1;
     int32 max_health = 2;
-  }
-
-  message Player {
-    float torch_angle_deg = 1;
   }
 
   message Explosive {
