@@ -1,5 +1,6 @@
 package no.elg.infiniteBootleg.core.console.commands
 
+import com.badlogic.ashley.core.Component
 import com.badlogic.ashley.core.Entity
 import com.strongjoshua.console.CommandExecutor
 import com.strongjoshua.console.annotation.ConsoleDoc
@@ -366,7 +367,7 @@ open class CommonCommands : CommandExecutor() {
 
   protected fun inspect(entity: Entity, componentName: String) {
     val searchTerm = componentName.removeSuffix("Component").removeSuffix("Tag")
-    val component = entity.components.filterNotNull().find { it.displayName.equals(searchTerm, true) } ?: run {
+    val component = entity.components.filterNotNull().find { it.displayName.startsWith(searchTerm, true) } ?: run {
       logger.error { "No component with name '$componentName' in entity ${entity.idAndName}" }
       return
     }
@@ -393,14 +394,14 @@ open class CommonCommands : CommandExecutor() {
     val (tags, nonTags) = entity.components.partition { it is TagComponent }
     if (nonTags.isNotEmpty()) {
       logger.info { "Components" }
-      for (component in nonTags) {
-        logger.info { "- ${component::class.simpleName}: ${component.debugString()}" }
+      for (component in nonTags.sortedBy(Component::displayName)) {
+        logger.info { "- ${component.displayName}: ${component.debugString()}" }
       }
     }
     if (tags.isNotEmpty()) {
       logger.info { "Tags" }
       for (component in tags) {
-        logger.info { "- ${component::class.simpleName}" }
+        logger.info { "- ${component.displayName}" }
       }
     }
   }
