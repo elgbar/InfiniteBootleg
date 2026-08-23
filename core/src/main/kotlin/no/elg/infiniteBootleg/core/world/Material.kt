@@ -115,6 +115,8 @@ sealed interface Material : ContainerElement {
   override fun toItem(maxStock: UInt, stock: UInt): MaterialItem = MaterialItem(this, maxStock, stock)
 //  val textureName: String? get() = if (canBeHandled) if (customTextureName != null) customTextureName else this::class.simpleName. else null
 
+  sealed interface TexturedMaterial : Material, TexturedContainerElement
+
   object Air : Material {
     override val hardness get() = 0.0f
     override val hasTransparentTexture get() = true
@@ -125,32 +127,32 @@ sealed interface Material : ContainerElement {
     override val category: MaterialCategory? get() = null
   }
 
-  object Stone : Material, TexturedContainerElement {
+  object Stone : TexturedMaterial {
     override val hardness get() = 1.5f
     override val textureName: String get() = "stone"
     override val category: MaterialCategory get() = PLAIN_ROCK
   }
 
-  object Brick : Material, TexturedContainerElement {
+  object Brick : TexturedMaterial {
     override val hardness get() = 2.0f
     override val textureName: String get() = "brick"
     override val category: MaterialCategory get() = PLAIN_ROCK
   }
 
-  object Dirt : Material, TexturedContainerElement {
+  object Dirt : TexturedMaterial {
     override val hardness get() = 1.0f
     override val textureName: String get() = "dirt"
     override val category: MaterialCategory get() = SOIL
   }
 
-  object Grass : Material, TexturedContainerElement {
+  object Grass : TexturedMaterial {
     override val hardness get() = 0.8f
     override val lightOpacity: Float get() = 0.15f
     override val textureName: String get() = "grass"
     override val category: MaterialCategory get() = SOIL
   }
 
-  object Tnt : Material, TexturedContainerElement {
+  object Tnt : TexturedMaterial {
     override val hardness get() = 0.5f
     override val textureName: String get() = "tnt"
     override val category: MaterialCategory get() = CRAFTED
@@ -161,17 +163,17 @@ sealed interface Material : ContainerElement {
     }
   }
 
-  object Sand : Material, TexturedContainerElement {
+  object Sand : TexturedMaterial {
     override val hardness get() = 0.75f
     override val textureName: String get() = "sand"
     override val hasTransparentTexture: Boolean get() = false
+    override val category: MaterialCategory get() = SOIL
     override val createNew = { world: World, worldX: WorldCoord, worldY: WorldCoord, material: Material ->
       world.engine.createGravityAffectedBlockEntity(world, worldX, worldY, material)
     }
-    override val category: MaterialCategory get() = SOIL
   }
 
-  object Torch : Material, TexturedContainerElement {
+  object Torch : TexturedMaterial {
     override val hardness get() = 0.1f
     override val textureName: String get() = "torch"
     override val hasTransparentTexture get() = true
@@ -184,7 +186,7 @@ sealed interface Material : ContainerElement {
     }
   }
 
-  object TorchStillRed : Material, TexturedContainerElement {
+  object TorchStillRed : TexturedMaterial {
     override val hardness get() = 0.1f
     override val textureName: String get() = "torch"
     override val hasTransparentTexture get() = true
@@ -194,7 +196,7 @@ sealed interface Material : ContainerElement {
     override val category: MaterialCategory get() = CRAFTED
   }
 
-  object TorchStillGreen : Material, TexturedContainerElement {
+  object TorchStillGreen : TexturedMaterial {
     override val hardness get() = 0.1f
     override val textureName: String get() = "torch"
     override val hasTransparentTexture get() = true
@@ -204,7 +206,7 @@ sealed interface Material : ContainerElement {
     override val category: MaterialCategory get() = CRAFTED
   }
 
-  object TorchStillBlue : Material, TexturedContainerElement {
+  object TorchStillBlue : TexturedMaterial {
     override val hardness get() = 0.1f
     override val textureName: String get() = "torch"
     override val hasTransparentTexture get() = true
@@ -214,7 +216,7 @@ sealed interface Material : ContainerElement {
     override val category: MaterialCategory get() = CRAFTED
   }
 
-  object PhosphorusSpell : Material, TexturedContainerElement {
+  object PhosphorusSpell : TexturedMaterial {
     override val hardness get() = Float.MAX_VALUE
     override val textureName: String get() = "spell"
     override val hasTransparentTexture get() = true
@@ -228,7 +230,7 @@ sealed interface Material : ContainerElement {
     }
   }
 
-  object Glass : Material, TexturedContainerElement {
+  object Glass : TexturedMaterial {
     override val hardness get() = 0.1f
     override val textureName: String get() = "glass"
     override val hasTransparentTexture get() = true
@@ -236,7 +238,7 @@ sealed interface Material : ContainerElement {
     override val category: MaterialCategory get() = CRAFTED
   }
 
-  object Door : Material, TexturedContainerElement {
+  object Door : TexturedMaterial {
     override val hardness get() = 1.0f
     override val textureName: String get() = "door"
     override val hasTransparentTexture get() = true
@@ -263,7 +265,7 @@ sealed interface Material : ContainerElement {
     }
   }
 
-  object BirchTrunk : Material, TexturedContainerElement {
+  object BirchTrunk : TexturedMaterial {
     override val hardness get() = 1.25f
     override val textureName: String get() = "birch_trunk"
     override val hasTransparentTexture get() = true
@@ -272,7 +274,7 @@ sealed interface Material : ContainerElement {
     override val category: MaterialCategory get() = ORGANIC
   }
 
-  object BirchLeaves : Material, TexturedContainerElement {
+  object BirchLeaves : TexturedMaterial {
     override val hardness get() = 0.5f
     override val textureName: String get() = "birch_leaves"
     override val hasTransparentTexture get() = true
@@ -285,13 +287,13 @@ sealed interface Material : ContainerElement {
     }
   }
 
-  object Sandstone : Material, TexturedContainerElement {
+  object Sandstone : TexturedMaterial {
     override val hardness get() = 1.0f
     override val textureName: String get() = "sandstone"
     override val category: MaterialCategory get() = PLAIN_ROCK
   }
 
-  object Container : Material, TexturedContainerElement {
+  object Container : TexturedMaterial {
     override val hardness get() = 1.0f
     override val textureName: String get() = "container"
     override val category: MaterialCategory get() = CRAFTED
@@ -301,25 +303,25 @@ sealed interface Material : ContainerElement {
     }
   }
 
-  object CoalOre : Material, TexturedContainerElement {
+  object CoalOre : TexturedMaterial {
     override val hardness get() = 1.25f
     override val textureName: String get() = "coal_ore"
     override val category: MaterialCategory get() = ORE
   }
 
-  object CopperOre : Material, TexturedContainerElement {
+  object CopperOre : TexturedMaterial {
     override val hardness get() = 2.0f
     override val textureName: String get() = "copper_ore"
     override val category: MaterialCategory get() = ORE
   }
 
-  object IronOre : Material, TexturedContainerElement {
+  object IronOre : TexturedMaterial {
     override val hardness get() = 3.0f
     override val textureName: String get() = "iron_ore"
     override val category: MaterialCategory get() = ORE
   }
 
-  object GoldOre : Material, TexturedContainerElement {
+  object GoldOre : TexturedMaterial {
     override val hardness get() = 1.0f
     override val textureName: String get() = "gold_ore"
     override val category: MaterialCategory get() = ORE
