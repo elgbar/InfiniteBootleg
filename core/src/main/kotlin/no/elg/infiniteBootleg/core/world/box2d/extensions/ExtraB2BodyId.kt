@@ -181,15 +181,19 @@ fun b2BodyId.applyForceToCenter(force: b2Vec2, wake: Boolean) {
   Box2d.b2Body_ApplyForceToCenter(this, force, wake)
 }
 
+@IgnorableReturnValue
 fun b2BodyId.createPolygonShape(shapeDef: b2ShapeDef, polygon: b2Polygon, userData: Any? = null): b2ShapeId =
   Box2d.b2CreatePolygonShape(this, shapeDef.asPointer(), polygon.asPointer()).also { shape -> userData?.also { shape.userData = it } }
 
+@IgnorableReturnValue
 fun b2BodyId.createCircleShape(shapeDef: b2ShapeDef, circle: b2Circle, userData: Any? = null): b2ShapeId =
   Box2d.b2CreateCircleShape(this, shapeDef.asPointer(), circle.asPointer()).also { shape -> userData?.also { shape.userData = it } }
 
+@IgnorableReturnValue
 fun b2BodyId.createCapsuleShape(shapeDef: b2ShapeDef, capsule: b2Capsule, userData: Any? = null): b2ShapeId =
   Box2d.b2CreateCapsuleShape(this, shapeDef.asPointer(), capsule.asPointer()).also { shape -> userData?.also { shape.userData = it } }
 
+@IgnorableReturnValue
 fun b2BodyId.createSegmentShape(shapeDef: b2ShapeDef.b2ShapeDefPointer, segment: b2Segment.b2SegmentPointer, userData: Any? = null): b2ShapeId =
   Box2d.b2CreateSegmentShape(this, shapeDef, segment).also { it.userData = userData }
 

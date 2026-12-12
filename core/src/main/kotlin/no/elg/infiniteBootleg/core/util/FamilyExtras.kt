@@ -30,6 +30,7 @@ object FamilyExtras {
 
 data class FamilyComponents(val all: Set<Class<out Component>>, val one: Set<Class<out Component>>, val exclude: Set<Class<out Component>>) {
 
+  @IgnorableReturnValue
   fun buildString(sb: StringBuilder): StringBuilder {
     fun appendComps(type: String, set: Set<Class<out Component>>) {
       if (set.isNotEmpty()) {
@@ -46,7 +47,7 @@ data class FamilyComponents(val all: Set<Class<out Component>>, val one: Set<Cla
 
   override fun toString(): String = StringBuilder().also(::buildString).toString()
 
-  fun matchesString(entity: Entity, sb: StringBuilder = StringBuilder()): Boolean {
+  fun matchesString(entity: Entity, sb: StringBuilder = StringBuilder()) {
     var matches = true
     val entityComponents: Set<Class<out Component>> = entity.components.mapTo(mutableSetOf()) { it.javaClass }
 
@@ -75,8 +76,6 @@ data class FamilyComponents(val all: Set<Class<out Component>>, val one: Set<Cla
       sb.append("The 'exclude' part of the family does not match, entity has excluded the components ")
       exclude.filter { it in entityComponents }.sortedBy { it.displayName }.joinTo(sb, prefix = "[", postfix = "]") { it.displayName }
     }
-
-    return matches
   }
 
   companion object {

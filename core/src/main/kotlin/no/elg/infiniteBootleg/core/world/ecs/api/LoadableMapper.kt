@@ -11,6 +11,7 @@ abstract class LoadableMapper<C : Component, P : Message, S> : Mapper<C>() {
   /**
    * Loads, but do not adds the component to the entity
    */
+  @IgnorableReturnValue
   fun load(engineEntity: EngineEntity, protoEntity: P, stateFunction: () -> S): C? {
     if (protoEntity.checkShouldLoad(stateFunction)) {
       return engineEntity.loadInternal(protoEntity, stateFunction())
@@ -31,17 +32,12 @@ abstract class LoadableMapper<C : Component, P : Message, S> : Mapper<C>() {
 
 abstract class StatelessLoadableMapper<C : Component, P : Message> : LoadableMapper<C, P, Unit>() {
 
-  /**
-   * Loads, but do not adds the component to the entity
-   */
+  @IgnorableReturnValue
   fun load(engineEntity: EngineEntity, protoEntity: P): C? = load(engineEntity, protoEntity) { }
 
   @Deprecated("Do not use stateful loading in this class", ReplaceWith("loadInternal(protoEntity)"))
   final override fun EngineEntity.loadInternal(protoEntity: P, state: Unit): C? = loadInternal(protoEntity)
 
-  /**
-   * Loads, but do not add the component to the entity
-   */
   protected abstract fun EngineEntity.loadInternal(protoEntity: P): C?
 
   /**

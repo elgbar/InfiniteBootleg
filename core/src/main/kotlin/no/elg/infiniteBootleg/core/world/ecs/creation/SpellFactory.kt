@@ -16,6 +16,7 @@ import no.elg.infiniteBootleg.core.world.ecs.components.transients.tags.Transien
 import no.elg.infiniteBootleg.core.world.magic.SpellState
 import no.elg.infiniteBootleg.core.world.world.World
 import no.elg.infiniteBootleg.protobuf.ProtoWorld.Entity.EntityType.SPELL
+import java.util.concurrent.CompletableFuture
 
 fun Engine.createSpellEntity(
   world: World,
@@ -26,7 +27,7 @@ fun Engine.createSpellEntity(
   spellState: SpellState,
   id: String? = null,
   onReady: (Entity) -> Unit = {}
-) {
+): CompletableFuture<Entity> =
   futureEntity { future ->
     withRequiredComponents(SPELL, world, worldX, worldY, id)
 
@@ -45,4 +46,3 @@ fun Engine.createSpellEntity(
       future.complete(Unit)
     }
   }
-}
