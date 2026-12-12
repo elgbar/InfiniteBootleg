@@ -110,23 +110,17 @@ subprojects {
 
       freeCompilerArgs.add("-Xrender-internal-diagnostic-names") // https://kotlinlang.org/docs/compiler-reference.html#xrender-internal-diagnostic-names
 
-      // https://kotlinlang.org/docs/whatsnew22.html#changes-to-default-method-generation-for-interface-functions
+      // https://kotlinlang.org/docs/compiler-reference.html#jvm-default-mode
       freeCompilerArgs.add("-jvm-default=no-compatibility")
 
       // https://kotlinlang.org/docs/whatsnew22.html#preview-of-context-sensitive-resolution (experimental in 2.2)
       freeCompilerArgs.add("-Xcontext-sensitive-resolution")
 
-      // https://kotlinlang.org/docs/compiler-reference.html#xintrinsic-const-evaluation (experimental in 2.4)
-      freeCompilerArgs.add("-Xintrinsic-const-evaluation")
-
       // https://kotlinlang.org/docs/compiler-reference.html#xreturn-value-checker (experimental in 2.4)
       freeCompilerArgs.add("-Xreturn-value-checker=full")
 
       // https://kotlinlang.org/docs/compiler-reference.html#xcollection-literals  (experimental in 2.4)
-      freeCompilerArgs.add("-Xcollection-literals=complete")
-
-      // https://kotlinlang.org/docs/compiler-reference.html#xname-based-destructuring (experimental in 2.4)
-      freeCompilerArgs.add("-Xname-based-destructuring=only-syntax")
+      freeCompilerArgs.add("-Xcollection-literals")
     }
   }
 
