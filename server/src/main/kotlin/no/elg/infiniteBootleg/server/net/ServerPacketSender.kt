@@ -27,7 +27,7 @@ class ServerPacketSender(private val world: ServerWorld) : PacketSender {
   fun broadcastToInViewChunk(packet: Packet, chunkX: ChunkCoord, chunkY: ChunkCoord, filter: ChannelMatcher = ChannelMatchers.all()) {
     broadcast(packet) { channel ->
       val player = world.getPlayer(channel) ?: return@broadcast false
-      return@broadcast player.chunksInView.isInView(chunkX, chunkY) && filter.matches(channel)
+      return@broadcast player.chunksInView.snapshot().isInView(chunkX, chunkY) && filter.matches(channel)
     }
   }
 

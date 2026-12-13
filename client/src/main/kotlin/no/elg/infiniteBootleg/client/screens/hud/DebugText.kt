@@ -163,7 +163,7 @@ object DebugText {
   }
 
   fun viewChunk(sb: StringBuilder, world: ClientWorld) {
-    val viewingChunks = world.render.chunksInView
+    val viewingChunks = world.render.chunksInView.snapshot()
     val chunksHor = viewingChunks.horizontalLength
     val chunksVer = viewingChunks.verticalLength
     val chunksInView = chunksHor * chunksVer

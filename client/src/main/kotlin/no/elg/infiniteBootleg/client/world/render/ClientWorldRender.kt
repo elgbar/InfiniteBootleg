@@ -47,8 +47,6 @@ import no.elg.infiniteBootleg.core.util.worldToChunk
 import no.elg.infiniteBootleg.core.world.BOX2D_LOCK
 import no.elg.infiniteBootleg.core.world.blocks.Block
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
-import no.elg.infiniteBootleg.core.world.render.ChunksInView.Companion.chunkColumnsInView
-import no.elg.infiniteBootleg.core.world.render.ChunksInView.Companion.sequence
 import no.elg.infiniteBootleg.core.world.render.WorldRender
 import kotlin.math.abs
 
@@ -202,10 +200,10 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
     }
   }
 
-  override fun isOutOfView(chunkX: ChunkCoord, chunkY: ChunkCoord): Boolean = chunksInView.isOutOfView(chunkX, chunkY)
-  override fun isInView(chunkX: ChunkCoord, chunkY: ChunkCoord): Boolean = chunksInView.isInView(chunkX, chunkY)
+  override fun isOutOfView(chunkX: ChunkCoord, chunkY: ChunkCoord): Boolean = chunksInView.snapshot().isOutOfView(chunkX, chunkY)
+  override fun isInView(chunkX: ChunkCoord, chunkY: ChunkCoord): Boolean = chunksInView.snapshot().isInView(chunkX, chunkY)
 
-  override val chunkLocationsInView get() = chunkLocationsAlwaysInView + chunksInView.sequence()
+  override val chunkLocationsInView get() = chunkLocationsAlwaysInView + chunksInView.snapshot().sequence()
   override val chunkLocationsAlwaysInView get() = sequenceOf(world.spawn.worldToChunk())
-  override val chunkColumnsInView get() = chunksInView.chunkColumnsInView()
+  override val chunkColumnsInView get() = chunksInView.snapshot().chunkColumnsInView()
 }

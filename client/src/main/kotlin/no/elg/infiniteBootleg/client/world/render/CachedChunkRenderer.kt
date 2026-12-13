@@ -33,7 +33,7 @@ class CachedChunkRenderer(private val worldRender: ClientWorldRender) : Renderer
   }
 
   private fun prepareChunks() {
-    val chunksInView = worldRender.chunksInView
+    val chunksInView = worldRender.chunksInView.snapshot()
     chunksToDraw.clear(chunksInView.size)
     val verticalStart = chunksInView.verticalStart
     val verticalEnd = chunksInView.verticalEnd

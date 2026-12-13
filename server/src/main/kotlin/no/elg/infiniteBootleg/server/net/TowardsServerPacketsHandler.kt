@@ -52,8 +52,7 @@ import no.elg.infiniteBootleg.core.world.ecs.components.required.IdComponent.Com
 import no.elg.infiniteBootleg.core.world.ecs.components.required.PositionComponent.Companion.positionComponent
 import no.elg.infiniteBootleg.core.world.ecs.components.required.PositionComponent.Companion.teleport
 import no.elg.infiniteBootleg.core.world.ecs.components.tags.AuthoritativeOnlyTag.Companion.shouldSendToClients
-import no.elg.infiniteBootleg.core.world.render.ChunksInView
-import no.elg.infiniteBootleg.core.world.render.ChunksInView.Companion.forEach
+import no.elg.infiniteBootleg.core.world.render.ChunksInViewSnapshot
 import no.elg.infiniteBootleg.protobuf.Packets
 import no.elg.infiniteBootleg.protobuf.ProtoWorld
 import no.elg.infiniteBootleg.protobuf.blockOrNull
@@ -375,7 +374,7 @@ private fun physicsHandleClientsWorldLoaded(ctx: ChannelHandlerContextWrapper) {
   }
   temporallyFilterPacket(Packets.Packet.Type.CB_UPDATE_CHUNK) {
     chunksInView.forEach(world) {
-      ctx.writePacket(clientBoundUpdateChunkPacket(it))
+      it?.also { ctx.writePacket(clientBoundUpdateChunkPacket(it)) }
     }
     ctx.flush()
   }
@@ -460,13 +459,13 @@ private fun ChannelHandlerContextWrapper.getCurrentPlayer(): Entity? {
 /**
  * Use to check if something should be sent to a client
  */
-private fun chunksInView(ctx: ChannelHandlerContextWrapper): ChunksInView? {
+private fun chunksInView(ctx: ChannelHandlerContextWrapper): ChunksInViewSnapshot? {
   val entity = ctx.getCurrentPlayer()
   if (entity == null) {
     logger.error { "Failed to get the current player" }
     return null
   }
-  return entity.chunksInView
+  return entity.chunksInView.snapshot()
 }
 
 private fun isChunkInView(ctx: ChannelHandlerContextWrapper, chunkX: ChunkCoord, chunkY: ChunkCoord): Boolean = chunksInView(ctx)?.isInView(chunkX, chunkY) ?: false

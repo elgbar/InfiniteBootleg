@@ -10,9 +10,6 @@ import no.elg.infiniteBootleg.core.util.stringifyCompactLoc
 import no.elg.infiniteBootleg.core.util.worldToChunk
 import no.elg.infiniteBootleg.core.util.worldToChunkX
 import no.elg.infiniteBootleg.core.util.worldToChunkY
-import no.elg.infiniteBootleg.core.world.render.ChunksInView.Companion.chunkColumnsInView
-import no.elg.infiniteBootleg.core.world.render.ChunksInView.Companion.forEach
-import no.elg.infiniteBootleg.core.world.render.ChunksInView.Companion.sequence
 import no.elg.infiniteBootleg.core.world.render.ServerClientChunksInView
 import no.elg.infiniteBootleg.core.world.render.WorldRender
 import no.elg.infiniteBootleg.server.world.ServerWorld
@@ -33,9 +30,9 @@ class HeadlessWorldRenderer(override val world: ServerWorld) : WorldRender {
     val newChunkX = event.newSpawn.worldToChunkX()
     val newChunkY = event.newSpawn.worldToChunkY()
     if (spawnChunksInView.centerX != newChunkX || spawnChunksInView.centerY != newChunkY) {
-      spawnChunksInView.forEach(world) { it.allowedToUnload = true }
+      spawnChunksInView.snapshot().forEach(world) { it?.allowedToUnload = true }
       spawnChunksInView.setCenter(newChunkX, newChunkY)
-      spawnChunksInView.forEach(world) { it.allowedToUnload = false }
+      spawnChunksInView.snapshot().forEach(world) { it?.allowedToUnload = false }
       logger.debug {
         "Updating spawn chunks in view, new center and world chunk spawn at ${stringifyCompactLoc(newChunkX, newChunkY)}"
       }
@@ -63,19 +60,23 @@ class HeadlessWorldRenderer(override val world: ServerWorld) : WorldRender {
   override fun resize(width: Int, height: Int) = Unit
   override fun update() = Unit
 
-  override fun isOutOfView(chunkX: ChunkCoord, chunkY: ChunkCoord): Boolean =
-    spawnChunksInView.isOutOfView(chunkX, chunkY) && world.inViewEntities.all { it.chunksInView.isOutOfView(chunkX, chunkY) }
+  override fun isOutOfView(chunkX: ChunkCoord, chunkY: ChunkCoord): Boolean {
+    val spawnChunksInView = spawnChunksInView.snapshot()
+    return spawnChunksInView.isOutOfView(chunkX, chunkY) && world.inViewEntities.all { it.chunksInView.snapshot().isOutOfView(chunkX, chunkY) }
+  }
 
-  override fun isInView(chunkX: ChunkCoord, chunkY: ChunkCoord): Boolean =
-    spawnChunksInView.isInView(chunkX, chunkY) || world.inViewEntities.any { it.chunksInView.isInView(chunkX, chunkY) }
+  override fun isInView(chunkX: ChunkCoord, chunkY: ChunkCoord): Boolean {
+    val spawnChunksInView = spawnChunksInView.snapshot()
+    return spawnChunksInView.isInView(chunkX, chunkY) || world.inViewEntities.any { it.chunksInView.snapshot().isInView(chunkX, chunkY) }
+  }
 
   private fun allChunksInView(): Sequence<ServerClientChunksInView> = sequenceOf(spawnChunksInView) + world.inViewEntities.map { it.chunksInView }.asSequence()
 
-  override val chunkLocationsAlwaysInView: Sequence<Long> get() = spawnChunksInView.sequence()
+  override val chunkLocationsAlwaysInView: Sequence<Long> get() = spawnChunksInView.snapshot().sequence()
 
   override val chunkLocationsInView: Sequence<Long>
-    get() = allChunksInView().flatMap { it.sequence() }.distinct()
+    get() = allChunksInView().flatMap { it.snapshot().sequence() }.distinct()
 
   override val chunkColumnsInView: Set<ChunkCoord>
-    get() = allChunksInView().flatMapTo(mutableSetOf()) { it.chunkColumnsInView() }
+    get() = allChunksInView().flatMapTo(mutableSetOf()) { it.snapshot().chunkColumnsInView() }
 }
