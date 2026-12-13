@@ -28,7 +28,7 @@ class OpacityTexture : Disposable {
     val width = chunksInView.horizontalLength * Chunk.CHUNK_SIZE
     val height = chunksInView.verticalLength * Chunk.CHUNK_SIZE
     val lastTexture = texture
-    val texture = if (lastTexture == null || lastTexture.width != width || lastTexture.height != height) {
+    val activeTexture = if (lastTexture == null || lastTexture.width != width || lastTexture.height != height) {
       val newData = FloatTextureData(
         /* w = */ width,
         /* h = */ height,
@@ -38,13 +38,13 @@ class OpacityTexture : Disposable {
         /* isGpuOnly = */ false
       )
       val newTexture = Texture(newData)
-      texture = newTexture // calls newData.prepare(), which allocates the FloatBuffer, then uploads it once
+      texture = newTexture
       data = newData
       newTexture
     } else {
       lastTexture
     }
-    this@OpacityTexture.chunksInView = chunksInView
+    this.chunksInView = chunksInView
 
     val buffer = data.buffer
     val originX = chunksInView.horizontalStart.chunkToWorld()
@@ -71,7 +71,7 @@ class OpacityTexture : Disposable {
       }
     }
 
-    texture.bind()
+    activeTexture.bind()
     Gdx.gl.glTexSubImage2D(GL20.GL_TEXTURE_2D, 0, 0, 0, width, height, GL30.GL_RG, GL20.GL_FLOAT, buffer)
   }
 
