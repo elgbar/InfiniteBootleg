@@ -15,6 +15,7 @@ import no.elg.infiniteBootleg.core.util.WorldCoord
 import no.elg.infiniteBootleg.core.util.chunkToWorld
 import no.elg.infiniteBootleg.core.util.distCubed
 import no.elg.infiniteBootleg.core.util.dst2
+import no.elg.infiniteBootleg.core.util.isWithinRadius
 import no.elg.infiniteBootleg.core.world.Material.Companion.emitsLight
 import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.worldX
 import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.worldY
@@ -82,7 +83,7 @@ class BlockLight(val chunk: Chunk, val localX: LocalCoord, val localY: LocalCoor
     // Compensate intensity so all tint colors produce equal total light energy as white
     val tintSum = tint.r + tint.g + tint.b
     val brightnessCompensation = if (Settings.lightColorEnergyCompensation && tintSum > 0f) 3f / tintSum else 1f
-    val maxDistance = World.LIGHT_SOURCE_LOOK_BLOCKS.toDouble()
+    val maxDistance = neighbor.material.lightRelativeBrightness * World.LIGHT_SOURCE_MAX_DISTANCE_F
     val maxDistSq = maxDistance * maxDistance
 
     for (dx in 0 until LIGHT_RESOLUTION) {
@@ -421,7 +422,7 @@ class BlockLight(val chunk: Chunk, val localX: LocalCoord, val localY: LocalCoor
       return World.EMPTY_BLOCKS_ARRAY
     }
     return chunk.world.getBlocksAABB(topWorldX, worldYBtm, 0f, columnHeight, raw = false, loadChunk = false, includeAir = true) {
-      skylightBlockFilter(worldX, worldY, it)
+      skylightBlockFilter(worldX, worldY, it.block)
     }
   }
 
@@ -462,7 +463,17 @@ class BlockLight(val chunk: Chunk, val localX: LocalCoord, val localY: LocalCoor
 
     private const val LIGHT_CELL_SIZE = 1.0 / LIGHT_RESOLUTION
 
-    val EMITS_LIGHT_FILTER = { block: Block -> block.material.emitsLight }
+    val EMITS_LIGHT_FILTER = { filterData: World.FilterData ->
+      val block = filterData.block
+      val material = block.material
+      material.emitsLight && isWithinRadius(
+        material.lightRelativeBrightness * World.LIGHT_SOURCE_MAX_DISTANCE_F,
+        filterData.centerWorldX,
+        filterData.centerWorldY,
+        block.worldX,
+        block.worldY
+      )
+    }
 
     inline fun lightMapIndex(dx: Int, dy: Int): Int = dx * LIGHT_RESOLUTION + dy
 

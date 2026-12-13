@@ -76,6 +76,12 @@ sealed interface Material : ContainerElement {
   val lightColor: Color? get() = null
 
   /**
+   * Relative brightness (in `0f..1f`) of this material, only applicable when [emitsLight].
+   * Half the value lets the light travel half as var and is half as bright at the origin block.
+   */
+  val lightRelativeBrightness: Float get() = 1f
+
+  /**
    * @return If this material has no texture
    */
   val invisibleBlock: Boolean get() = false
@@ -183,6 +189,21 @@ sealed interface Material : ContainerElement {
     override val blocksLight get() = false
     override val lightColor: Color = Color.valueOf("#FFE4CE") // 5000k ish
     override val category: MaterialCategory get() = CRAFTED
+    override val lightRelativeBrightness: Float get() = 1f
+    override val createNew = { world: World, worldX: WorldCoord, worldY: WorldCoord, material: Material ->
+      world.engine.createGravityAffectedBlockEntity(world, worldX, worldY, material)
+    }
+  }
+
+  object DimTorch : TexturedMaterial {
+    override val hardness get() = 0.2f
+    override val textureName: String get() = "torch"
+    override val hasTransparentTexture get() = true
+    override val isCollidable get() = false
+    override val blocksLight get() = false
+    override val lightColor: Color = Color.valueOf("#FFCED0") // bit more red than normal torch
+    override val category: MaterialCategory get() = CRAFTED
+    override val lightRelativeBrightness: Float get() = 0.5f
     override val createNew = { world: World, worldX: WorldCoord, worldY: WorldCoord, material: Material ->
       world.engine.createGravityAffectedBlockEntity(world, worldX, worldY, material)
     }

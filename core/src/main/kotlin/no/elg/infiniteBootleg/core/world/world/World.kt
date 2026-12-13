@@ -1215,7 +1215,7 @@ abstract class World(
     loadChunk: Boolean,
     includeAir: Boolean,
     cancel: (GdxArray<Block>?) -> Boolean = NEVER_CANCEL,
-    filter: (Block) -> Boolean = ACCEPT_EVERY_BLOCK
+    filter: (FilterData) -> Boolean = ACCEPT_EVERY_BLOCK
   ): GdxArray<Block> {
     require(width >= 0) { "Width must be >= 0, was $width" }
     require(height >= 0) { "Height must be >= 0, was $height" }
@@ -1225,15 +1225,32 @@ abstract class World(
   }
 
   /**
+   * Filter data to filter on. Includes the current block and the parameters used in the blocks query
+   */
+  data class FilterData(
+    /**
+     * Current block to filter
+     */
+    var block: Block,
+    val worldX: WorldCoordFloat,
+    val worldY: WorldCoordFloat,
+    val offsetX: Float,
+    val offsetY: Float
+  ) {
+    val centerWorldX = worldX + offsetX / 2f
+    val centerWorldY = worldY + offsetY / 2f
+  }
+
+  /**
    * @param worldX     Lower world X coordinate
    * @param worldY     Lower world Y coordinate
    * @param offsetX    Offset from the world X coordinate (inclusive)
    * @param offsetY    Offset from the world Y coordinate (inclusive)
    * @param raw        If non-existing blocks (i.e., air) should be created to be included
-   * @param loadChunk  Whether to load the chunks the blocks exist in. If false no blocks from
-   * unloaded chunks will be included
+   * @param loadChunk  Whether to load the chunks the blocks exist in. If false no blocks from unloaded chunks will be included
    * @param includeAir Whether air should be included
    * @param cancel     Allows for early termination of this method, argument are current blocks found
+   * @param filter Filter to instruct whether a block should be included
    * @return An Axis-Aligned Bounding Box of blocks
    */
   fun getBlocksAABB(
@@ -1245,7 +1262,7 @@ abstract class World(
     loadChunk: Boolean,
     includeAir: Boolean,
     cancel: (GdxArray<Block>?) -> Boolean = NEVER_CANCEL,
-    filter: (Block) -> Boolean = ACCEPT_EVERY_BLOCK
+    filter: (FilterData) -> Boolean = ACCEPT_EVERY_BLOCK
   ): GdxArray<Block> {
     assertNotDisposed()
     val effectiveRaw: Boolean = if (!raw && !includeAir) {
@@ -1262,6 +1279,21 @@ abstract class World(
     val maxX = worldX + offsetX
     val maxY = worldY + offsetY
     var invalidChunks: Long2ObjectMap<Chunk>? = null
+    var filterData: FilterData? = null
+
+    fun executeFilter(block: Block): Boolean {
+      if (filter === ACCEPT_EVERY_BLOCK) {
+        return true
+      } else {
+        if (filterData == null) {
+          filterData = FilterData(block, worldX, worldY, offsetX, offsetY)
+        } else {
+          filterData.block = block
+        }
+        return filter(filterData)
+      }
+    }
+
     while (x <= maxX) {
       var y = startY
       while (y <= maxY) {
@@ -1281,7 +1313,7 @@ abstract class World(
             // Conservative estimate on how many chunks we may encounter, we don't expect them to be
             val estimatedChunks = (offsetX.worldToChunk() + 1) * (offsetY.worldToChunk() + 1)
             // When estimated chunks are very low it should be faster to use linear probing. A cutoff of 4 is conservative approximately when hash map may be faster
-            invalidChunks = if (estimatedChunks <= 4) Long2ObjectArrayMap<Chunk>(estimatedChunks) else Long2ObjectOpenHashMap<Chunk>(1, FAST_LOAD_FACTOR)
+            invalidChunks = if (estimatedChunks <= 4) Long2ObjectArrayMap(estimatedChunks) else Long2ObjectOpenHashMap(1, FAST_LOAD_FACTOR)
           }
           invalidChunks.put(chunkPos, chunk)
           continue
@@ -1297,7 +1329,8 @@ abstract class World(
           y++
           continue
         }
-        if ((includeAir || block.isMarkerBlock() || block.isNotAir()) && (filter === ACCEPT_EVERY_BLOCK || filter(block))) {
+
+        if ((includeAir || block.isMarkerBlock() || block.isNotAir()) && executeFilter(block)) {
           val nnBlocks = blocks ?: GdxArray<Block>(false, 1).also { array -> blocks = array }
           nnBlocks.add(block)
         }
@@ -1386,15 +1419,20 @@ abstract class World(
     const val HALF_BLOCK_SIZE = BLOCK_SIZE / 2f
     const val HALF_BLOCK_SIZE_D = BLOCK_SIZE / 2.0
 
-    const val LIGHT_SOURCE_LOOK_BLOCKS = 10
-    const val LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA = LIGHT_SOURCE_LOOK_BLOCKS + 2
-    const val LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_F: Float = LIGHT_SOURCE_LOOK_BLOCKS + 2f
+    // Max distance a
+    const val LIGHT_SOURCE_MAX_DISTANCE = 20
+    const val LIGHT_SOURCE_MAX_DISTANCE_F = LIGHT_SOURCE_MAX_DISTANCE.toFloat()
+
+    // How far away (radius) to fetch block to look for lights
+    const val LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA = LIGHT_SOURCE_MAX_DISTANCE + 2
+    const val LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_F: Float = LIGHT_SOURCE_MAX_DISTANCE + 2f
     const val LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_POW = LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA * LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA
+
     const val TRY_LOCK_CHUNKS_DURATION_MS = 20L
     const val LONG_WAIT_DURATION_CHUNK_LOCK_MS = 1000L
 
     val NEVER_CANCEL: (GdxArray<Block>?) -> Boolean = { false }
-    val ACCEPT_EVERY_BLOCK: (Block) -> Boolean = { true }
+    val ACCEPT_EVERY_BLOCK: (FilterData) -> Boolean = { true }
 
     val CHUNK_THREAD_LOCAL = AtomicInteger(0)
     val CHUNK_REMOVED_THREAD_LOCAL = AtomicInteger(0)
