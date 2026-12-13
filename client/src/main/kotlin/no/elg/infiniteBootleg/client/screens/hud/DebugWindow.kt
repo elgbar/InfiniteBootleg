@@ -275,7 +275,13 @@ fun Stage.addDebugOverlay(world: ClientWorld, staffMenu: IBVisWindow): IBVisWind
           onAnyElementChanged = onAnyElementChanged,
           property = Settings::debugGpuLightOpacity
         )
-//       Room for one more button
+
+        toggleableDebugButton(
+          "Render raw GPU light",
+          "Render the GPU light of every subcell before tone mapping, without the world. Black is no light, light above 1 is clipped to white. Only visible with the GPU light renderer",
+          onAnyElementChanged = onAnyElementChanged,
+          property = Settings::debugGpuLightAccumulation
+        )
       }
 
       sep()

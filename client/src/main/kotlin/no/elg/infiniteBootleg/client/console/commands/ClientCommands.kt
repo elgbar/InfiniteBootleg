@@ -437,6 +437,17 @@ class ClientCommands : CommonCommands() {
     }
   }
 
+  @ConsoleDoc(description = "Toggles debug rendering of the raw GPU light, before tone mapping")
+  fun debLitAccum() {
+    Settings.debugGpuLightAccumulation = !Settings.debugGpuLightAccumulation
+    logger.info {
+      "Debug rendering of the raw GPU light is now ${Settings.debugGpuLightAccumulation.toAbled()}"
+    }
+    if (Settings.debugGpuLightAccumulation) {
+      logger.info { "Black is no light, light above 1 is clipped to white. Only visible with the GPU light renderer (see the lightRenderer command)" }
+    }
+  }
+
   @ConsoleDoc(description = "Toggles smoothed camera movement when following a player")
   fun lerp() {
     Settings.enableCameraFollowLerp = !Settings.enableCameraFollowLerp

@@ -105,6 +105,8 @@ object Settings {
 
   var debugGpuLightOpacity = false
 
+  var debugGpuLightAccumulation = false
+
   var debugEntityLight = false
 
   var debugBlockLight = false

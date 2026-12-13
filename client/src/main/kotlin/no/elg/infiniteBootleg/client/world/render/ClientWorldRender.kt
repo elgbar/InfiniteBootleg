@@ -29,9 +29,11 @@ import no.elg.infiniteBootleg.client.world.render.debug.EntityPositionDebugRende
 import no.elg.infiniteBootleg.client.world.render.debug.GroundedTouchingArea
 import no.elg.infiniteBootleg.client.world.render.debug.InvisibleBlockRenderer
 import no.elg.infiniteBootleg.client.world.render.debug.LeafDecayDebugRenderer
+import no.elg.infiniteBootleg.client.world.render.debug.LightAccumulationDebugRenderer
 import no.elg.infiniteBootleg.client.world.render.debug.LightOpacityDebugRenderer
 import no.elg.infiniteBootleg.client.world.render.debug.TopBlockChangeRenderer
 import no.elg.infiniteBootleg.client.world.render.debug.TopBlockChunkColumnRenderer
+import no.elg.infiniteBootleg.client.world.render.light.GpuLightTextureUpdater
 import no.elg.infiniteBootleg.client.world.render.light.OpacityTexture
 import no.elg.infiniteBootleg.client.world.world.ClientWorld
 import no.elg.infiniteBootleg.core.Settings
@@ -78,7 +80,8 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
     ClosestBlockToChunkDebugRenderer(this),
     GroundedTouchingArea(this),
     EntityPositionDebugRenderer(this),
-    LightOpacityDebugRenderer(this)
+    LightOpacityDebugRenderer(this),
+    LightAccumulationDebugRenderer(this)
   )
 
   private var lastZoom = 0f
@@ -93,6 +96,10 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
     }
 
   val lightOpacity = OpacityTexture()
+
+  // Lazy, so the shader is only compiled once the GPU light is used
+  private val gpuLightDelegate = lazy { GpuLightTextureUpdater() }
+  val gpuLight: GpuLightTextureUpdater by gpuLightDelegate
   val chunksInView: ClientChunksInView = ClientChunksInView()
   val batch: SpriteBatch = SpriteBatch().also {
     it.enableBlending()
@@ -135,7 +142,10 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
   }
 
   override fun render() {
-    if (Settings.gpuLightingActive) lightOpacity.update(world, chunksInView.snapshot())
+    if (Settings.gpuLightingActive) {
+      lightOpacity.update(world, chunksInView.snapshot())
+      gpuLight.accumulate(world, lightOpacity)
+    }
     chunkRenderer.renderMultiple()
     batch.safeUse(camera.combined) {
       for (renderer in renderers) {
@@ -198,6 +208,9 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
 
   override fun dispose() {
     lightOpacity.dispose(Exception::printStackTrace)
+    if (gpuLightDelegate.isInitialized()) {
+      gpuLight.dispose(Exception::printStackTrace)
+    }
     batch.dispose(Exception::printStackTrace)
     chunkRenderer.dispose(Exception::printStackTrace)
     box2DDebugRenderer.dispose(Exception::printStackTrace)
