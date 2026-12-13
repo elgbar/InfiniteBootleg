@@ -48,6 +48,17 @@ object Settings {
   var dayTicking = false
 
   var renderLight = true
+
+  /**
+   * Which implementation renders the light. [LightRenderer.CPU] is the legacy per-block lighting, kept to compare results against [LightRenderer.GPU]
+   */
+  var lightRenderer: LightRenderer = LightRenderer.CPU
+
+  enum class LightRenderer {
+    CPU,
+    GPU
+  }
+
   var lightToneMapping: LightToneMapping = REINHARD_JODIE_LUMINANCE_BY_COLOR
 
   enum class LightToneMapping {

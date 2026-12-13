@@ -1,6 +1,5 @@
 package no.elg.infiniteBootleg.core.world.blocks
 
-import com.badlogic.gdx.graphics.Color
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -13,7 +12,6 @@ import no.elg.infiniteBootleg.core.events.api.EventManager
 import no.elg.infiniteBootleg.core.util.LocalCoord
 import no.elg.infiniteBootleg.core.util.WorldCoord
 import no.elg.infiniteBootleg.core.util.chunkToWorld
-import no.elg.infiniteBootleg.core.util.distCubed
 import no.elg.infiniteBootleg.core.util.dst2
 import no.elg.infiniteBootleg.core.util.isWithinRadius
 import no.elg.infiniteBootleg.core.world.Material.Companion.emitsLight
@@ -22,13 +20,11 @@ import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.worldY
 import no.elg.infiniteBootleg.core.world.blocks.LightMap.Companion.Brightness
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
 import no.elg.infiniteBootleg.core.world.chunks.ChunkColumn
+import no.elg.infiniteBootleg.core.world.light.LightCalculator
 import no.elg.infiniteBootleg.core.world.world.World
 import no.elg.infiniteBootleg.core.world.world.World.Companion.HALF_BLOCK_SIZE
-import kotlin.math.abs
-import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sqrt
 
 class BlockLight(val chunk: Chunk, val localX: LocalCoord, val localY: LocalCoord) {
 
@@ -73,138 +69,6 @@ class BlockLight(val chunk: Chunk, val localX: LocalCoord, val localY: LocalCoor
     } else {
       setToNoLight(false)
     }
-  }
-
-  fun calculateLightFrom(neighbor: Block, worldX: WorldCoord, worldY: WorldCoord, tmpLightMap: LightMap) {
-    val nx = neighbor.worldX + 0.5
-    val ny = neighbor.worldY + 0.5
-    // If null but we still got here, then the block is a skylight and thus should be white
-    val tint: Color = neighbor.material.lightColor ?: Color.WHITE
-    // Compensate intensity so all tint colors produce equal total light energy as white
-    val tintSum = tint.r + tint.g + tint.b
-    val brightnessCompensation = if (Settings.lightColorEnergyCompensation && tintSum > 0f) 3f / tintSum else 1f
-    val maxDistance = neighbor.material.lightRelativeBrightness * World.LIGHT_SOURCE_MAX_DISTANCE_F
-    val maxDistSq = maxDistance * maxDistance
-
-    for (dx in 0 until LIGHT_RESOLUTION) {
-      for (dy in 0 until LIGHT_RESOLUTION) {
-        val cellX = worldX + centerOfSubcell(dx)
-        val cellY = worldY + centerOfSubcell(dy)
-
-        // Compute ray attenuation per subcell, stepping at subcell resolution
-        val attenuation = if (Settings.lightOcclusion) {
-          computeRayAttenuation(nx, ny, cellX, cellY)
-        } else {
-          1.0f
-        }
-        if (attenuation <= 0f) continue
-
-        val distSq = distCubed(cellX, cellY, nx, ny)
-
-        val intensity = when (Settings.lightIntensityMapping) {
-          // Linear falloff: 1.0 at source, 0.0 at maxDistance
-          Settings.LightIntensityMapping.LINEAR -> {
-            val t = (sqrt(distSq) / maxDistance).coerceIn(0.0, 1.0)
-            1.0 - t
-          }
-
-          // Smoothstep falloff: zero derivative at both ends, same brightness profile as linear
-          Settings.LightIntensityMapping.SMOOTH_FALLOFF_LINEAR_SPACE -> {
-            val t = (sqrt(distSq) / maxDistance).coerceIn(0.0, 1.0)
-            1.0 - t * t * (3.0 - 2.0 * t)
-          }
-
-          // Smoothstep in squared-distance space: bright for longer, fast falloff near edge, no sqrt needed
-          Settings.LightIntensityMapping.SMOOTH_FALLOFF_SQUARED_SPACE -> {
-            val tSq = (distSq / maxDistSq).coerceIn(0.0, 1.0)
-            1.0 - tSq * tSq * (3.0 - 2.0 * tSq)
-          }
-        }
-
-        val lightMapIndex = lightMapIndex(dx, dy)
-        tmpLightMap.updateColor(lightMapIndex, (intensity * Settings.lightIntensityMultiplier * brightnessCompensation * attenuation).toFloat(), tint)
-      }
-    }
-  }
-
-  /**
-   * Compute light attenuation along the ray from source to destination using DDA at subcell resolution.
-   * Steps through a grid that is [LIGHT_RESOLUTION] times finer than the block grid for precise ray paths.
-   * Opacity is applied once per block entry (not per subcell) so diagonal rays aren't over-attenuated.
-   * Skips source and destination subcells.
-   *
-   * @return attenuation in [0.0, 1.0] where 1.0 = no occlusion, 0.0 = fully blocked
-   */
-  private fun computeRayAttenuation(srcX: Double, srcY: Double, dstX: Double, dstY: Double): Float {
-    // Convert to subcell grid coordinates
-    val srcCellX = floor(srcX / LIGHT_CELL_SIZE).toInt()
-    val srcCellY = floor(srcY / LIGHT_CELL_SIZE).toInt()
-    val dstCellX = floor(dstX / LIGHT_CELL_SIZE).toInt()
-    val dstCellY = floor(dstY / LIGHT_CELL_SIZE).toInt()
-
-    if (srcCellX == dstCellX && srcCellY == dstCellY) return 1.0f
-
-    val dirX = dstX - srcX
-    val dirY = dstY - srcY
-
-    // Normalize per-step opacity by L2/L1 ratio of the ray direction.
-    // Diagonal rays have more DDA steps than axis-aligned rays for the same distance,
-    // so we scale down each step's opacity to compensate, producing circular shadows.
-    val euclidean = sqrt(dirX * dirX + dirY * dirY)
-    val manhattan = abs(dirX) + abs(dirY)
-    val opacityNormalizer = if (manhattan > 0) (euclidean / manhattan).toFloat() else 1f
-
-    val stepX = if (dirX > 0) 1 else -1
-    val stepY = if (dirY > 0) 1 else -1
-
-    val tDeltaX = if (dirX != 0.0) abs(LIGHT_CELL_SIZE / dirX) else Double.MAX_VALUE
-    val tDeltaY = if (dirY != 0.0) abs(LIGHT_CELL_SIZE / dirY) else Double.MAX_VALUE
-
-    var tMaxX = if (dirX > 0) {
-      ((srcCellX + 1) * LIGHT_CELL_SIZE - srcX) / dirX
-    } else if (dirX < 0) {
-      (srcX - srcCellX * LIGHT_CELL_SIZE) / -dirX
-    } else {
-      Double.MAX_VALUE
-    }
-
-    var tMaxY = if (dirY > 0) {
-      ((srcCellY + 1) * LIGHT_CELL_SIZE - srcY) / dirY
-    } else if (dirY < 0) {
-      (srcY - srcCellY * LIGHT_CELL_SIZE) / -dirY
-    } else {
-      Double.MAX_VALUE
-    }
-
-    var cx = srcCellX
-    var cy = srcCellY
-    var attenuation = 1.0f
-    val world = chunk.world
-
-    while (true) {
-      // Step to the next subcell
-      if (tMaxX < tMaxY) {
-        cx += stepX
-        tMaxX += tDeltaX
-      } else {
-        cy += stepY
-        tMaxY += tDeltaY
-      }
-
-      // Reached destination subcell, stop
-      if (cx == dstCellX && cy == dstCellY) break
-
-      // Convert subcell coords to block coords
-      val blockX: WorldCoord = Math.floorDiv(cx, LIGHT_RESOLUTION)
-      val blockY: WorldCoord = Math.floorDiv(cy, LIGHT_RESOLUTION)
-
-      val material = world.getMaterial(blockX, blockY, loadChunk = false)
-      val opacity = material.lightOpacity
-      attenuation *= (1.0f - opacity * opacityNormalizer)
-      if (attenuation <= 0f) return 0f
-    }
-
-    return attenuation
   }
 
   private fun isAboveTopBlock(worldY: WorldCoord = chunk.chunkY.chunkToWorld(localY)): Boolean =
@@ -289,15 +153,11 @@ class BlockLight(val chunk: Chunk, val localX: LocalCoord, val localY: LocalCoor
       }
       ensureActive()
       val tmpLightMap = LightMap()
+      val calculator = LightCalculator(chunk.world)
       for (neighbor in lightBlocks) {
-        calculateLightFrom(neighbor, worldX, worldY, tmpLightMap)
+        calculator.accumulate(neighbor.worldX, neighbor.worldY, neighbor.material, worldX, worldY, tmpLightMap)
       }
-      when (Settings.lightToneMapping) {
-        Settings.LightToneMapping.REINHARD -> tmpLightMap.calculateReinhardToneMapping()
-        Settings.LightToneMapping.REINHARD_JODIE_LUMINANCE_BY_INTENSITY -> tmpLightMap.calculateReinhardJodieToneMapping()
-        Settings.LightToneMapping.REINHARD_JODIE_LUMINANCE_BY_COLOR -> tmpLightMap.calculateReinhardJodieToneMappingLuminanceByColor()
-        Settings.LightToneMapping.CLAMP -> Unit
-      }
+      calculator.finish(tmpLightMap)
       ensureActive()
 
       averageBrightness = tmpLightMap.averageBrightness()
@@ -460,8 +320,6 @@ class BlockLight(val chunk: Chunk, val localX: LocalCoord, val localY: LocalCoor
 
     const val LIGHT_RESOLUTION = 2
     const val LIGHT_RESOLUTION_SQUARE = LIGHT_RESOLUTION * LIGHT_RESOLUTION
-
-    private const val LIGHT_CELL_SIZE = 1.0 / LIGHT_RESOLUTION
 
     val EMITS_LIGHT_FILTER = { filterData: World.FilterData ->
       val block = filterData.block

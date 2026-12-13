@@ -1424,9 +1424,15 @@ abstract class World(
     const val LIGHT_SOURCE_MAX_DISTANCE_F = LIGHT_SOURCE_MAX_DISTANCE.toFloat()
 
     // How far away (radius) to fetch block to look for lights
+    // Note: must be maximum be CHUNK_SIZE otherwise you must fix the chunk update bug where lights updates go past the chunk border
     const val LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA = LIGHT_SOURCE_MAX_DISTANCE + 1
     const val LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_F: Float = LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA.toFloat()
     const val LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_POW = LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA * LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA
+
+    init {
+      @Suppress("SimplifyBooleanWithConstants")
+      require(LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA <= Chunk.CHUNK_SIZE) { "Max light size is a chunk" }
+    }
 
     const val TRY_LOCK_CHUNKS_DURATION_MS = 20L
     const val LONG_WAIT_DURATION_CHUNK_LOCK_MS = 1000L
