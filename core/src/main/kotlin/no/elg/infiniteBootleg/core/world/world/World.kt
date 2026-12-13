@@ -5,7 +5,6 @@ import com.badlogic.ashley.core.Entity
 import com.badlogic.ashley.core.EntitySystem
 import com.badlogic.gdx.files.FileHandle
 import com.badlogic.gdx.math.MathUtils
-import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.utils.LongMap
 import com.badlogic.gdx.utils.ObjectSet
 import com.google.errorprone.annotations.concurrent.GuardedBy
@@ -59,6 +58,7 @@ import no.elg.infiniteBootleg.core.util.isAir
 import no.elg.infiniteBootleg.core.util.isBlockInsideRadius
 import no.elg.infiniteBootleg.core.util.isMarkerBlock
 import no.elg.infiniteBootleg.core.util.isNotAir
+import no.elg.infiniteBootleg.core.util.isWithinRadius
 import no.elg.infiniteBootleg.core.util.launchOnBox2d
 import no.elg.infiniteBootleg.core.util.launchOnBox2dSuspendable
 import no.elg.infiniteBootleg.core.util.launchOnMainSuspendable
@@ -137,7 +137,6 @@ import java.util.concurrent.locks.StampedLock
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlin.coroutines.CoroutineContext
-import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -1188,8 +1187,7 @@ abstract class World(
     for (compact in getLocationsAABBFromCenter(worldX, worldY, radius, radius)) {
       val blockWorldX = compact.decompactLocX()
       val blockWorldY = compact.decompactLocY()
-      val distance = abs(Vector2.dst2(worldX, worldY, blockWorldX + HALF_BLOCK_SIZE, blockWorldY + HALF_BLOCK_SIZE))
-      if (distance < radius * radius) {
+      if (isWithinRadius(radius, worldX, worldY, blockWorldX, blockWorldY)) {
         val block = getBlock(blockWorldX, blockWorldY) ?: continue
         blocks.add(block)
       }

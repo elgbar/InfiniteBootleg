@@ -163,6 +163,38 @@ fun Chunk.closestBlockTo(block: Block): LocalCompactLoc {
 }
 
 @Contract(pure = true)
+fun isWithinRadius(
+  radius: Float,
+  x1: Float,
+  y1: Float,
+  x2: Float,
+  y2: Float
+): Boolean {
+  val distance = abs(Vector2.dst2(x1, y1, x2, y2))
+  return distance < radius * radius
+}
+
+@Contract(pure = true)
+fun isWithinRadius(
+  radius: Float,
+  x1: Float,
+  y1: Float,
+  x2: Int,
+  y2: Int
+): Boolean {
+  val distance = abs(Vector2.dst2(x1, y1, x2 + HALF_BLOCK_SIZE, y2 + HALF_BLOCK_SIZE))
+  return distance < radius * radius
+}
+
+inline fun isWithinRadius(
+  radius: Float,
+  x1: Int,
+  y1: Int,
+  x2: Float,
+  y2: Float
+): Boolean = isWithinRadius(radius, x2, y2, x1, y1)
+
+@Contract(pure = true)
 fun Chunk.shortestDistanceSquared(block: Block): Float {
   val (localX, localY) = closestBlockTo(block)
   return Vector2.dst2(
