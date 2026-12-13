@@ -341,18 +341,17 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
       val anyRecalculated = AtomicBoolean(false)
       coroutineScope {
         for (localX in 0 until Chunk.CHUNK_SIZE) {
-          val worldX = this@ChunkImpl.chunkX.chunkToWorld(localX)
-          for (localY in Chunk.CHUNK_SIZE - 1 downTo 0) {
-            if (checkDistance && isNoneWithinDistance(
-                sources,
-                worldX,
-                this@ChunkImpl.chunkY.chunkToWorld(localY)
-              )
-            ) {
-              continue
-            }
-            launch {
-              // TODO allow canceling of individual blocks
+          launch {
+            val worldX = this@ChunkImpl.chunkX.chunkToWorld(localX)
+            for (localY in Chunk.CHUNK_SIZE - 1 downTo 0) {
+              if (checkDistance && isNoneWithinDistance(
+                  sources,
+                  worldX,
+                  this@ChunkImpl.chunkY.chunkToWorld(localY)
+                )
+              ) {
+                continue
+              }
               val recalculated = getBlockLight(localX, localY).recalculateLighting()
               if (recalculated) {
                 anyRecalculated.compareAndSet(false, true)
