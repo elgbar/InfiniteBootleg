@@ -22,6 +22,7 @@ import no.elg.infiniteBootleg.core.world.blocks.LightMap.Companion.Brightness
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
 import no.elg.infiniteBootleg.core.world.chunks.ChunkColumn
 import no.elg.infiniteBootleg.core.world.world.World
+import no.elg.infiniteBootleg.core.world.world.World.Companion.HALF_BLOCK_SIZE
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
@@ -313,8 +314,8 @@ class BlockLight(val chunk: Chunk, val localX: LocalCoord, val localY: LocalCoor
 
   fun findLuminescentBlocks(worldX: WorldCoord, worldY: WorldCoord): GdxArray<Block> =
     chunk.world.getBlocksAABBFromCenter(
-      worldX + 0.5f,
-      worldY + 0.5f,
+      worldX + HALF_BLOCK_SIZE,
+      worldY + HALF_BLOCK_SIZE,
       World.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_F,
       World.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_F,
       raw = true,

@@ -14,6 +14,7 @@ import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.worldY
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
 import no.elg.infiniteBootleg.core.world.ecs.components.required.PositionComponent
 import no.elg.infiniteBootleg.core.world.world.World
+import no.elg.infiniteBootleg.core.world.world.World.Companion.HALF_BLOCK_SIZE
 import no.elg.infiniteBootleg.core.world.world.World.Companion.HALF_BLOCK_SIZE_D
 import no.elg.infiniteBootleg.protobuf.ProtoWorld.Vector2i
 import org.jetbrains.annotations.Contract
@@ -164,7 +165,12 @@ fun Chunk.closestBlockTo(block: Block): LocalCompactLoc {
 @Contract(pure = true)
 fun Chunk.shortestDistanceSquared(block: Block): Float {
   val (localX, localY) = closestBlockTo(block)
-  return Vector2.dst2(chunkX.chunkToWorld(localX) + 0.5f, chunkY.chunkToWorld(localY) + 0.5f, block.worldX + 0.5f, block.worldY + 0.5f)
+  return Vector2.dst2(
+    /* x1 = */ chunkX.chunkToWorld(localX) + HALF_BLOCK_SIZE,
+    /* y1 = */ chunkY.chunkToWorld(localY) + HALF_BLOCK_SIZE,
+    /* x2 = */ block.worldX + HALF_BLOCK_SIZE,
+    /* y2 = */ block.worldY + HALF_BLOCK_SIZE
+  )
 }
 
 @Contract(pure = true)

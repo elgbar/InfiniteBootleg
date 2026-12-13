@@ -21,35 +21,45 @@ val singleThreadEventDispatcher: AsyncExecutorDispatcher = newSingleThreadAsyncC
 /**
  * Run (cancellable) tasks on other threads
  */
+@IgnorableReturnValue
 fun launchOnMainSuspendable(start: CoroutineStart = CoroutineStart.DEFAULT, block: suspend CoroutineScope.() -> Unit) =
   KtxAsync.launch(MainDispatcher, start = start, block = block)
 
+@IgnorableReturnValue
 fun <T> asyncOnMainSuspendable(start: CoroutineStart = CoroutineStart.DEFAULT, block: suspend CoroutineScope.() -> T) = KtxAsync.async(MainDispatcher, start = start, block = block)
 
+@IgnorableReturnValue
 fun launchOnMain(block: () -> Unit) = Gdx.app.postRunnable(block)
 
+@IgnorableReturnValue
 fun launchOnAsyncSuspendable(start: CoroutineStart = CoroutineStart.DEFAULT, block: suspend CoroutineScope.() -> Unit) =
   KtxAsync.launch(singleThreadAsyncDispatcher, start = start, block = block)
 
+@IgnorableReturnValue
 fun <T> asyncOnAsyncSuspendable(start: CoroutineStart = CoroutineStart.DEFAULT, block: suspend CoroutineScope.() -> T) =
   KtxAsync.async(singleThreadAsyncDispatcher, start = start, block = block)
 
 /**
  * Launch task on the event thread
  */
+@IgnorableReturnValue
 fun launchOnEventsSuspendable(start: CoroutineStart = CoroutineStart.DEFAULT, block: suspend CoroutineScope.() -> Unit) =
   KtxAsync.launch(singleThreadEventDispatcher, start = start, block = block)
 
 /**
  * Run tasks using the default kotlin dispatcher
  */
+@IgnorableReturnValue
 fun launchOnMultithreadedAsyncSuspendable(start: CoroutineStart = CoroutineStart.DEFAULT, block: suspend CoroutineScope.() -> Unit) =
   KtxAsync.launch(Dispatchers.Default, start = start, block = block)
 
+@IgnorableReturnValue
 fun World.launchOnBox2dSuspendable(start: CoroutineStart = CoroutineStart.DEFAULT, block: suspend CoroutineScope.() -> Unit) =
   KtxAsync.launch(box2dCoroutineDispatcher, start = start, block = block)
 
+@IgnorableReturnValue
 fun <T> World.asyncOnBox2dSuspendable(start: CoroutineStart = CoroutineStart.DEFAULT, block: suspend CoroutineScope.() -> T) =
   KtxAsync.async(box2dCoroutineDispatcher, start = start, block = block)
 
+@IgnorableReturnValue
 fun World.launchOnBox2d(block: () -> Unit) = postBox2dRunnable(block)

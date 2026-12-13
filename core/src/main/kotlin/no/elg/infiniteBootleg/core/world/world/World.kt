@@ -680,6 +680,7 @@ abstract class World(
    * @param chunkY The y-coordinate of the chunk to load (in Chunk coordinate-view)
    * @return The loaded chunk
    */
+  @IgnorableReturnValue
   fun loadChunk(chunkX: ChunkCoord, chunkY: ChunkCoord): Chunk? = loadChunk(compactInt(chunkX, chunkY))
 
   /**
@@ -689,6 +690,7 @@ abstract class World(
    *
    * @return The loaded chunk
    */
+  @IgnorableReturnValue
   protected fun loadChunk(chunkLoc: ChunkCompactLoc): Chunk? {
     assertNotDisposed()
     if (worldTicker.isPaused) {
@@ -725,6 +727,7 @@ abstract class World(
    * @param updateTexture If the texture of the corresponding chunk should be updated
    * @see Chunk.setBlock
    */
+  @IgnorableReturnValue
   fun setBlock(
     worldX: WorldCoord,
     worldY: WorldCoord,
@@ -745,12 +748,14 @@ abstract class World(
    * @param block  The block at the given location
    * @param updateTexture If the texture of the corresponding chunk should be updated
    */
+  @IgnorableReturnValue
   fun setBlock(block: Block, updateTexture: Boolean = true, prioritize: Boolean = false, loadChunk: Boolean = true): Block? =
     actionOnBlock(block.worldX, block.worldY, loadChunk) { localX, localY, nullableChunk ->
       val chunk = nullableChunk ?: return@actionOnBlock null
       chunk.setBlock(localX, localY, block, updateTexture, prioritize)
     }
 
+  @IgnorableReturnValue
   fun setBlock(
     worldX: WorldCoord,
     worldY: WorldCoord,
@@ -770,6 +775,7 @@ abstract class World(
    * @param worldY The y coordinate from world view
    * @param updateTexture If the texture of the corresponding chunk should be updated
    */
+  @IgnorableReturnValue
   fun removeBlock(
     worldX: WorldCoord,
     worldY: WorldCoord,
@@ -1074,7 +1080,7 @@ abstract class World(
    */
   val loadedChunks: GdxArray<Chunk>
     get() {
-      return readChunks<GdxArray<Chunk>>({ GdxArray<Chunk>(0) }) { readableChunks ->
+      return readChunks<GdxArray<Chunk>>({ GdxArray(0) }) { readableChunks ->
         val loadedChunks = GdxArray<Chunk>(true, readableChunks.size)
         for (chunk in readableChunks.values) {
           if (chunk != null && chunk.isNotDisposed) {

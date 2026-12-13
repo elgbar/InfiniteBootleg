@@ -115,7 +115,9 @@ sealed interface Material : ContainerElement {
   override fun toItem(maxStock: UInt, stock: UInt): MaterialItem = MaterialItem(this, maxStock, stock)
 //  val textureName: String? get() = if (canBeHandled) if (customTextureName != null) customTextureName else this::class.simpleName. else null
 
-  sealed interface TexturedMaterial : Material, TexturedContainerElement
+  sealed interface TexturedMaterial :
+    Material,
+    TexturedContainerElement
 
   object Air : Material {
     override val hardness get() = 0.0f
