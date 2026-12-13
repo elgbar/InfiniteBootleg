@@ -210,7 +210,7 @@ interface Chunk :
     const val CHUNK_TEXTURE_SIZE = CHUNK_SIZE * Block.BLOCK_TEXTURE_SIZE
     const val CHUNK_TEXTURE_SIZE_F = CHUNK_TEXTURE_SIZE.toFloat()
     const val CHUNK_TEXTURE_SIZE_HALF = CHUNK_TEXTURE_SIZE / 2
-    const val CHUNK_SIZE_SHIFT = 4
+    const val CHUNK_SIZE_SHIFT = 4 // 2^CHUNK_SIZE_SHIFT
 
     init {
       val calculatedShift = (ln(CHUNK_SIZE.toDouble()) / ln(2.0)).toInt()
