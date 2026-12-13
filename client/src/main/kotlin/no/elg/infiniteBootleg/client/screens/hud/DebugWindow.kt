@@ -268,7 +268,14 @@ fun Stage.addDebugOverlay(world: ClientWorld, staffMenu: IBVisWindow): IBVisWind
           booleanGetter = { Settings.lightRenderer == Settings.LightRenderer.GPU },
           onToggle = ClientMain.inst().console.exec::lightRenderer
         )
-//       Room for two more buttons
+
+        toggleableDebugButton(
+          "Render GPU light opacity",
+          "Render the opacity texture the GPU light is calculated from. Red is how much light a block blocks, green is open sky. Only visible with the GPU light renderer",
+          onAnyElementChanged = onAnyElementChanged,
+          property = Settings::debugGpuLightOpacity
+        )
+//       Room for one more button
       }
 
       sep()

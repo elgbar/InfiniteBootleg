@@ -458,6 +458,9 @@ typealias BlockUnitF = Float
 /** number of whole blocks **/
 typealias BlockUnit = Int
 
+/** number of whole chunks **/
+typealias ChunkUnit = Int
+
 typealias LocalCoordSquaredFloat = Float
 typealias WorldCoordSquaredFloat = Float
 typealias ChunkCoordSquaredFloat = Float

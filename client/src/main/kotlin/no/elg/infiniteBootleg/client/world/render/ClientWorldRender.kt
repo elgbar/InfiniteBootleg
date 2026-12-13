@@ -29,8 +29,10 @@ import no.elg.infiniteBootleg.client.world.render.debug.EntityPositionDebugRende
 import no.elg.infiniteBootleg.client.world.render.debug.GroundedTouchingArea
 import no.elg.infiniteBootleg.client.world.render.debug.InvisibleBlockRenderer
 import no.elg.infiniteBootleg.client.world.render.debug.LeafDecayDebugRenderer
+import no.elg.infiniteBootleg.client.world.render.debug.LightOpacityDebugRenderer
 import no.elg.infiniteBootleg.client.world.render.debug.TopBlockChangeRenderer
 import no.elg.infiniteBootleg.client.world.render.debug.TopBlockChunkColumnRenderer
+import no.elg.infiniteBootleg.client.world.render.light.OpacityTexture
 import no.elg.infiniteBootleg.client.world.world.ClientWorld
 import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.api.Renderer
@@ -75,7 +77,8 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
     EntityMarkerBlockRenderer(this),
     ClosestBlockToChunkDebugRenderer(this),
     GroundedTouchingArea(this),
-    EntityPositionDebugRenderer(this)
+    EntityPositionDebugRenderer(this),
+    LightOpacityDebugRenderer(this)
   )
 
   private var lastZoom = 0f
@@ -89,6 +92,7 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
       }
     }
 
+  val lightOpacity = OpacityTexture()
   val chunksInView: ClientChunksInView = ClientChunksInView()
   val batch: SpriteBatch = SpriteBatch().also {
     it.enableBlending()
@@ -131,6 +135,7 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
   }
 
   override fun render() {
+    if (Settings.gpuLightingActive) lightOpacity.update(world, chunksInView.snapshot())
     chunkRenderer.renderMultiple()
     batch.safeUse(camera.combined) {
       for (renderer in renderers) {
@@ -192,6 +197,7 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
   }
 
   override fun dispose() {
+    lightOpacity.dispose(Exception::printStackTrace)
     batch.dispose(Exception::printStackTrace)
     chunkRenderer.dispose(Exception::printStackTrace)
     box2DDebugRenderer.dispose(Exception::printStackTrace)

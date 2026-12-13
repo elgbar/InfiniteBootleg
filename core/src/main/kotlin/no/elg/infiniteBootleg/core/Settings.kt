@@ -54,17 +54,18 @@ object Settings {
    */
   var lightRenderer: LightRenderer = LightRenderer.CPU
 
+  enum class LightRenderer {
+    CPU,
+    GPU
+  }
+
   /**
    * If the legacy per-block light ([no.elg.infiniteBootleg.core.world.blocks.BlockLight]) is calculated and rendered.
    *
    * Only clients render light, so a server never calculates it. Game rules must use [no.elg.infiniteBootleg.core.world.light.LightQuery] instead
    */
   val legacyLightingActive: Boolean get() = renderLight && lightRenderer == LightRenderer.CPU && client
-
-  enum class LightRenderer {
-    CPU,
-    GPU
-  }
+  val gpuLightingActive: Boolean get() = renderLight && lightRenderer == LightRenderer.GPU && client
 
   var lightToneMapping: LightToneMapping = REINHARD_JODIE_LUMINANCE_BY_COLOR
 
@@ -101,6 +102,8 @@ object Settings {
   var lightOcclusion = true
 
   var renderBox2dDebug = false
+
+  var debugGpuLightOpacity = false
 
   var debugEntityLight = false
 

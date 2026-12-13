@@ -426,6 +426,17 @@ class ClientCommands : CommonCommands() {
     }
   }
 
+  @ConsoleDoc(description = "Toggles debug rendering of the GPU light opacity texture")
+  fun debLitOpacity() {
+    Settings.debugGpuLightOpacity = !Settings.debugGpuLightOpacity
+    logger.info {
+      "Debug rendering of the GPU light opacity texture is now ${Settings.debugGpuLightOpacity.toAbled()}"
+    }
+    if (Settings.debugGpuLightOpacity) {
+      logger.info { "Red is how much light each block blocks and green is open sky. Only visible with the GPU light renderer (see the lightRenderer command)" }
+    }
+  }
+
   @ConsoleDoc(description = "Toggles smoothed camera movement when following a player")
   fun lerp() {
     Settings.enableCameraFollowLerp = !Settings.enableCameraFollowLerp
