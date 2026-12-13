@@ -84,7 +84,7 @@ subprojects {
   java {
     toolchain {
       // when updating also run updateDaemonJvm
-      languageVersion = JavaLanguageVersion.of(26)
+      languageVersion = JavaLanguageVersion.of(27)
     }
   }
 
