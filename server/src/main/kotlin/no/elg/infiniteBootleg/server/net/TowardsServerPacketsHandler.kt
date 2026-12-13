@@ -374,7 +374,7 @@ private fun physicsHandleClientsWorldLoaded(ctx: ChannelHandlerContextWrapper) {
   }
   temporallyFilterPacket(Packets.Packet.Type.CB_UPDATE_CHUNK) {
     chunksInView.forEach(world) {
-      it?.also { ctx.writePacket(clientBoundUpdateChunkPacket(it)) }
+      ctx.writePacket(clientBoundUpdateChunkPacket(it))
     }
     ctx.flush()
   }

@@ -34,10 +34,10 @@ value class ChunksInViewSnapshot(val horizontalStart: ChunkCoord, val horizontal
    * @param world The chunk in the world to iterator over, might be null if not loaded or invalid
    * @return An iterator for the given world
    */
-  inline fun forEach(world: World, loadChunk: Boolean = true, apply: (chunk: Chunk?) -> Unit) {
+  inline fun forEach(world: World, loadChunk: Boolean = true, apply: (chunk: Chunk) -> Unit) {
     for (y in verticalStart until verticalEnd) {
       for (x in horizontalStart until horizontalEnd) {
-        val chunk = world.getChunk(x, y, loadChunk)?.takeIf { it.isValid }
+        val chunk = world.getChunk(x, y, loadChunk)?.takeIf(Chunk::isValid) ?: continue
         apply(chunk)
       }
     }
