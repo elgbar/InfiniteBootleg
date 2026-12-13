@@ -2,13 +2,18 @@ package no.elg.infiniteBootleg.core.world.light
 
 import com.badlogic.gdx.graphics.Color
 import no.elg.infiniteBootleg.core.Settings
+import no.elg.infiniteBootleg.core.util.ChunkCoord
 import no.elg.infiniteBootleg.core.util.WorldCoord
+import no.elg.infiniteBootleg.core.util.chunkOffset
 import no.elg.infiniteBootleg.core.util.distCubed
+import no.elg.infiniteBootleg.core.util.worldToChunk
 import no.elg.infiniteBootleg.core.world.Material
+import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.materialOrAir
 import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.LIGHT_RESOLUTION
 import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.centerOfSubcell
 import no.elg.infiniteBootleg.core.world.blocks.CellLight
 import no.elg.infiniteBootleg.core.world.blocks.LightMap
+import no.elg.infiniteBootleg.core.world.chunks.Chunk
 import no.elg.infiniteBootleg.core.world.world.World
 import kotlin.math.abs
 import kotlin.math.floor
@@ -69,6 +74,11 @@ value class LightCalculator(val world: World) {
     brightnessCompensation: Float,
     maxDistance: Float
   ): CellLight {
+    // Check the falloff first, so no ray is traced to cells beyond the light's reach
+    val distSq = distCubed(cellX, cellY, srcX, srcY)
+    val falloff = LightModel.intensity(distSq, maxDistance)
+    if (falloff <= 0.0) return CellLight.DARK
+
     // Compute ray attenuation per subcell, stepping at subcell resolution
     val attenuation = if (Settings.lightOcclusion) {
       rayAttenuation(srcX, srcY, cellX, cellY)
@@ -77,8 +87,7 @@ value class LightCalculator(val world: World) {
     }
     if (attenuation <= 0f) return CellLight.DARK
 
-    val distSq = distCubed(cellX, cellY, srcX, srcY)
-    val intensity = (LightModel.intensity(distSq, maxDistance) * Settings.lightIntensityMultiplier * brightnessCompensation * attenuation).toFloat()
+    val intensity = (falloff * Settings.lightIntensityMultiplier * brightnessCompensation * attenuation).toFloat()
     return CellLight(intensity * tint.r, intensity * tint.g, intensity * tint.b, intensity)
   }
 
@@ -140,6 +149,15 @@ value class LightCalculator(val world: World) {
     var cy = srcCellY
     var attenuation = 1.0f
 
+    // A ray crosses at most a few chunks and visits each block on about LIGHT_RESOLUTION steps in a row,
+    // so remember the current chunk and the current block's transmittance instead of looking them up on every step
+    var chunkX: ChunkCoord = Int.MIN_VALUE
+    var chunkY: ChunkCoord = Int.MIN_VALUE
+    var chunk: Chunk? = null
+    var blockX: WorldCoord = Int.MIN_VALUE
+    var blockY: WorldCoord = Int.MIN_VALUE
+    var blockTransmittance = 1.0f
+
     while (true) {
       // Step to the next subcell
       if (tMaxX < tMaxY) {
@@ -154,11 +172,26 @@ value class LightCalculator(val world: World) {
       if (cx == dstCellX && cy == dstCellY) break
 
       // Convert subcell coords to block coords
-      val blockX: WorldCoord = Math.floorDiv(cx, LIGHT_RESOLUTION)
-      val blockY: WorldCoord = Math.floorDiv(cy, LIGHT_RESOLUTION)
+      val stepBlockX: WorldCoord = Math.floorDiv(cx, LIGHT_RESOLUTION)
+      val stepBlockY: WorldCoord = Math.floorDiv(cy, LIGHT_RESOLUTION)
 
-      val material = world.getMaterial(blockX, blockY, loadChunk = false)
-      attenuation *= LightModel.stepTransmittance(material.lightOpacity, opacityNormalizer)
+      if (stepBlockX != blockX || stepBlockY != blockY) {
+        blockX = stepBlockX
+        blockY = stepBlockY
+        val stepChunkX = blockX.worldToChunk()
+        val stepChunkY = blockY.worldToChunk()
+        if (stepChunkX != chunkX || stepChunkY != chunkY) {
+          chunkX = stepChunkX
+          chunkY = stepChunkY
+          chunk = world.getChunk(chunkX, chunkY, load = false)
+        }
+        // Unloaded chunks are treated as air, the same as World.getMaterial with loadChunk = false
+        val material = chunk?.getRawBlock(blockX.chunkOffset(), blockY.chunkOffset()).materialOrAir()
+        blockTransmittance = LightModel.stepTransmittance(material.lightOpacity, opacityNormalizer)
+      }
+
+      // Opacity is still applied on every subcell step
+      attenuation *= blockTransmittance
       if (attenuation <= 0f) return 0f
     }
 
