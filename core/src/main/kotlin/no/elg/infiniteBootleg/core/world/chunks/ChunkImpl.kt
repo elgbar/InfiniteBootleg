@@ -27,6 +27,7 @@ import no.elg.infiniteBootleg.core.util.chunkToWorld
 import no.elg.infiniteBootleg.core.util.compactInt
 import no.elg.infiniteBootleg.core.util.component1
 import no.elg.infiniteBootleg.core.util.component2
+import no.elg.infiniteBootleg.core.util.decompactLocX
 import no.elg.infiniteBootleg.core.util.dst2
 import no.elg.infiniteBootleg.core.util.isAir
 import no.elg.infiniteBootleg.core.util.isInsideChunk
@@ -46,12 +47,14 @@ import no.elg.infiniteBootleg.core.world.ecs.save
 import no.elg.infiniteBootleg.core.world.light.LightSource
 import no.elg.infiniteBootleg.core.world.light.LightSource.Companion.NO_LIGHT_SOURCES
 import no.elg.infiniteBootleg.core.world.world.World
+import no.elg.infiniteBootleg.core.world.world.World.Companion.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA
 import no.elg.infiniteBootleg.protobuf.ProtoWorld
 import no.elg.infiniteBootleg.protobuf.chunk
 import no.elg.infiniteBootleg.protobuf.vector2i
 import org.jetbrains.annotations.Contract
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
 
 private val logger = KotlinLogging.logger {}
 
@@ -306,6 +309,11 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
     doUpdateLightMultipleSources(sources, checkDistance = true)
   }
 
+  private fun isNoneWithinColumnDistance(sources: WorldCompactLocArray, worldX: WorldCoord): Boolean =
+    sources.none {
+      abs(it.decompactLocX() - worldX) <= LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA
+    }
+
   private fun isNoneWithinDistance(sources: WorldCompactLocArray, worldX: WorldCoord, worldY: WorldCoord): Boolean {
     for ((srcX: WorldCoord, srcY: WorldCoord) in sources) {
       val dstFromChange2blk = dst2(worldX, worldY, srcX, srcY)
@@ -341,15 +349,12 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
       val anyRecalculated = AtomicBoolean(false)
       coroutineScope {
         for (localX in 0 until Chunk.CHUNK_SIZE) {
+          val worldX = this@ChunkImpl.chunkX.chunkToWorld(localX)
+          // skip column if no source can be within reach
+          if (checkDistance && isNoneWithinColumnDistance(sources, worldX)) continue
           launch {
-            val worldX = this@ChunkImpl.chunkX.chunkToWorld(localX)
             for (localY in Chunk.CHUNK_SIZE - 1 downTo 0) {
-              if (checkDistance && isNoneWithinDistance(
-                  sources,
-                  worldX,
-                  this@ChunkImpl.chunkY.chunkToWorld(localY)
-                )
-              ) {
+              if (checkDistance && isNoneWithinDistance(sources, worldX, this@ChunkImpl.chunkY.chunkToWorld(localY))) {
                 continue
               }
               val recalculated = getBlockLight(localX, localY).recalculateLighting()
