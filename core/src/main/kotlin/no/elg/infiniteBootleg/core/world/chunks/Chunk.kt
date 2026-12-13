@@ -87,6 +87,7 @@ interface Chunk :
    *
    * @return If this chunk was prioritized
    */
+  @IgnorableReturnValue
   fun updateIfDirty(): Boolean
 
   /**
@@ -98,6 +99,7 @@ interface Chunk :
    * @return The new block, only `null` if `material` parameter is `null`
    */
   @Contract("_, _, !null, _, _, _, _ -> !null; _, _, null, _, _, _, _ -> null")
+  @IgnorableReturnValue
   fun setBlock(
     localX: LocalCoord,
     localY: LocalCoord,
@@ -118,6 +120,7 @@ interface Chunk :
    * @return The new block, equal to the `block` parameter (but not necessarily the same object)
    */
   @Contract("_, _, !null, _, _, _ -> !null; _, _, null, _, _, _ -> null")
+  @IgnorableReturnValue
   fun setBlock(
     localX: LocalCoord,
     localY: LocalCoord,
@@ -135,6 +138,7 @@ interface Chunk :
    * @param sendUpdatePacket If an update should be sent when in multiplayer
    */
   @Contract("_, _, !null, _, _, _ -> !null; _, _, null, _, _, _ -> null")
+  @IgnorableReturnValue
   fun removeBlock(
     localX: LocalCoord,
     localY: LocalCoord,
