@@ -84,8 +84,12 @@ subprojects {
   java {
     toolchain {
       // when updating also run updateDaemonJvm
-      languageVersion = JavaLanguageVersion.of(27)
+      languageVersion = JavaLanguageVersion.of(28)
     }
+  }
+
+  tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.add("--enable-preview")
   }
 
   ext["assetsDir"] = File("../core/src/main/resources")
@@ -96,7 +100,7 @@ subprojects {
 
   tasks.withType<KotlinCompilationTask<*>> {
     compilerOptions {
-      languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_5)
+      languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_7)
       progressiveMode.set(true)
       extraWarnings.set(true)
       allWarningsAsErrors.set(false)
@@ -121,6 +125,9 @@ subprojects {
 
       // https://kotlinlang.org/docs/compiler-reference.html#xcollection-literals  (experimental in 2.4)
       freeCompilerArgs.add("-Xcollection-literals")
+      freeCompilerArgs.add("-Xjvm-enable-preview")
+      freeCompilerArgs.add("-Xvalhalla-value-classes")
+      freeCompilerArgs.add("-Xfull-value-classes")
     }
   }
 
