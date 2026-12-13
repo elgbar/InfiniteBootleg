@@ -1420,7 +1420,7 @@ abstract class World(
     const val HALF_BLOCK_SIZE_D = BLOCK_SIZE / 2.0
 
     // Max distance to calculate the light intensity
-    const val LIGHT_SOURCE_MAX_DISTANCE = 20
+    const val LIGHT_SOURCE_MAX_DISTANCE = 15
     const val LIGHT_SOURCE_MAX_DISTANCE_F = LIGHT_SOURCE_MAX_DISTANCE.toFloat()
 
     // How far away (radius) to fetch block to look for lights
