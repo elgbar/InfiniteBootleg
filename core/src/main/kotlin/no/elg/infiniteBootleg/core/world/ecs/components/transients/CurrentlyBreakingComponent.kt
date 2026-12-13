@@ -13,8 +13,6 @@ import no.elg.infiniteBootleg.core.util.toVector2i
 import no.elg.infiniteBootleg.core.world.blocks.Block
 import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.compactWorldLoc
 import no.elg.infiniteBootleg.core.world.ecs.api.restriction.component.DebuggableComponent
-import no.elg.infiniteBootleg.core.world.ecs.components.transients.CurrentlyBreakingComponent.BreakingUpdateState.BROKEN_DISCARD_BLOCK
-import no.elg.infiniteBootleg.core.world.ecs.components.transients.CurrentlyBreakingComponent.BreakingUpdateState.CONTINUE_BREAKING
 import no.elg.infiniteBootleg.protobuf.BreakingBlockKt.breakingProgress
 import no.elg.infiniteBootleg.protobuf.Packets
 
@@ -29,7 +27,7 @@ class CurrentlyBreakingComponent : DebuggableComponent {
     var Entity.currentlyBreakingComponentOrNull by optionalPropertyFor(mapper)
   }
 
-  data class CurrentlyBreaking(
+  value class CurrentlyBreaking(
     val block: Block,
     val item: ToolItem<*>,
     val progressHandler: ProgressHandler = ProgressHandler(block.material.hardness, Interpolation.linear, 0f, 1f)
@@ -41,7 +39,7 @@ class CurrentlyBreakingComponent : DebuggableComponent {
       }
 
     private val isEffective: Boolean get() = block.material.category in item.element.effectiveAgainst
-    private val modifier: Float = if (isEffective) item.element.effectiveEfficiency else item.element.ineffectiveEfficiency
+    private val modifier: Float get() = if (isEffective) item.element.effectiveEfficiency else item.element.ineffectiveEfficiency
 
     fun update(delta: Float): BreakingUpdateState {
       val broken = progressHandler.update(delta * modifier)

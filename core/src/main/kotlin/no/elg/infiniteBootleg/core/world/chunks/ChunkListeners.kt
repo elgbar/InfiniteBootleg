@@ -55,9 +55,9 @@ class ChunkListeners(private val chunk: ChunkImpl) : Disposable {
       /*
        * Register a location to be updated on the next chunk tick
        */
-      registerListenerConditionally { (chunkLoc, originLocalX, originLocalY): ChunkLightChangedEvent ->
-        if (Settings.renderLight && (chunk.compactLocation == chunkLoc || chunk.isNeighbor(chunkLoc))) {
-          chunk.queueLightSource(compactChunkToWorld(chunkLoc, originLocalX, originLocalY))
+      registerListenerConditionally { event: ChunkLightChangedEvent ->
+        if (Settings.renderLight && (chunk.compactLocation == event.chunkLoc || chunk.isNeighbor(event.chunkLoc))) {
+          chunk.queueLightSource(compactChunkToWorld(event.chunkLoc, event.localX, event.localY))
         }
       },
 
@@ -74,8 +74,8 @@ class ChunkListeners(private val chunk: ChunkImpl) : Disposable {
        * When a neighbor chunk is loaded we might have to update the lights or the textures of this chunk since it might contain lights that
        * affect this chunk or the blocks that change the texture of this chunk
        */
-      registerListenerConditionally { (eventChunk, _): ChunkLoadedEvent ->
-        if (eventChunk.isNeighbor(chunk)) {
+      registerListenerConditionally { event: ChunkLoadedEvent ->
+        if (event.chunk.isNeighbor(chunk)) {
           chunk.updateAllBlockLights()
         }
       }

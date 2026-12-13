@@ -2,7 +2,7 @@ package no.elg.infiniteBootleg.core.world.render.texture
 
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 
-data class RotatableTextureRegion(val textureRegionOrNull: TextureRegion?, val rotationAllowed: Boolean, val name: String) {
+value class RotatableTextureRegion(val textureRegionOrNull: TextureRegion?, val rotationAllowed: Boolean, val name: String) {
 
   val textureRegion get() = textureRegionOrNull ?: error("Texture region $name is null")
 

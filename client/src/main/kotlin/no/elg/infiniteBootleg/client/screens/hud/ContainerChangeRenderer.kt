@@ -128,14 +128,14 @@ class ContainerChangeRenderer :
     lock.withLock {
       val iterator = changeHandlers.iterator()
       while (iterator.hasNext()) {
-        val (datas, progressHandler) = iterator.next()
+        val (data, progressHandler) = iterator.next()
         if (progressHandler.update(Gdx.graphics.deltaTime)) {
           iterator.remove()
         } else {
           val progress = progressHandler.progress
           var lastX = 0f
-          for (data in datas) {
-            lastX = render(data, progress, lastX)
+          for (itemDisplayData in data) {
+            lastX = render(itemDisplayData, progress, lastX)
           }
         }
       }
@@ -153,9 +153,9 @@ class ContainerChangeRenderer :
   }
 
   companion object {
-    data class ChangeToBeProcessed(val item: Item, val remove: Boolean)
-    data class ItemDisplayData(val text: String, val color: Color, val maybeTexture: RotatableTextureRegion?, val xIndex: Int)
-    data class EventDisplayData(val data: List<ItemDisplayData>, val progressHandler: ProgressHandler)
+    value class ChangeToBeProcessed(val item: Item, val remove: Boolean)
+    value class ItemDisplayData(val text: String, val color: Color, val maybeTexture: RotatableTextureRegion?, val xIndex: Int)
+    value class EventDisplayData(val data: List<ItemDisplayData>, val progressHandler: ProgressHandler)
 
     /**
      * How far up (in pixels) the line will travel upwards

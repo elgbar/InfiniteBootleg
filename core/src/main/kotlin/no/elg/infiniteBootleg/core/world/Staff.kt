@@ -20,7 +20,7 @@ import no.elg.infiniteBootleg.core.world.magic.Wood.Companion.VARIABLE_DELAY_PER
 import no.elg.infiniteBootleg.protobuf.ElementKt.staff
 import no.elg.infiniteBootleg.protobuf.ProtoWorld.Element as ProtoElement
 
-data class Staff(val wood: Wood, val gems: List<Gem>, val rings: List<Ring>) :
+value class Staff(val wood: Wood, val gems: List<Gem>, val rings: List<Ring>) :
   Equippable,
   ContainerElement,
   Description {
@@ -43,9 +43,10 @@ data class Staff(val wood: Wood, val gems: List<Gem>, val rings: List<Ring>) :
     return "power=$actualPower ${type.powerDescription} of max=${type.maxPower} ${type.powerDescription}"
   }
 
-  override val description: String = wood.type.description +
-    gems.joinToString(separator = "\n", prefix = "\n") { gem -> "${gem.displayName} ${gem.type.description}\n\t\t${if (Settings.debug) gemPowerExplained(gem) else ""}" } +
-    rings.joinToString(separator = "\n", prefix = if (rings.isNotEmpty()) "\n" else "") { "${it.displayName} ${it.type.description}" }
+  override val description: String
+    get() = wood.type.description +
+      gems.joinToString(separator = "\n", prefix = "\n") { gem -> "${gem.displayName} ${gem.type.description}\n\t\t${if (Settings.debug) gemPowerExplained(gem) else ""}" } +
+      rings.joinToString(separator = "\n", prefix = if (rings.isNotEmpty()) "\n" else "") { "${it.displayName} ${it.type.description}" }
 
   fun createSpellState(entity: Entity, velocity: Vector2): MutableSpellState {
     val state = MutableSpellState(

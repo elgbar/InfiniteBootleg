@@ -60,7 +60,7 @@ value class ItemChangedChangeType(override val removedItem: Item, override val a
  *
  * Note that if the [Item.maxStock] changes this will be considered a [ItemChangedChangeType]
  */
-class ItemStockChangeType private constructor(override val removedItem: Item?, override val addedItem: Item?) : ItemChangeType {
+value class ItemStockChangeType private constructor(override val removedItem: Item?, override val addedItem: Item?) : ItemChangeType {
   init {
     require(removedItem != null || addedItem != null) { "Old and new items cannot be null" }
     require(removedItem == null || addedItem == null) { "Old and new items cannot both be set" }
@@ -89,7 +89,6 @@ class ItemStockChangeType private constructor(override val removedItem: Item?, o
   }
 
   override fun equals(other: Any?): Boolean {
-    if (this === other) return true
     if (other !is ItemStockChangeType) return false
 
     if (removedItem != other.removedItem) return false

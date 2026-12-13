@@ -14,7 +14,8 @@ class ChunkColumnListeners : Disposable {
    *
    * There might be edge cases which this does not cover. But they should be fixed as they are found :)
    */
-  private val validateChunkTopBlockOnChunkLoad = EventManager.registerListener { (eventChunk, _): ChunkLoadedEvent ->
+  private val validateChunkTopBlockOnChunkLoad = EventManager.registerListener { chunkLoadedEvent: ChunkLoadedEvent ->
+    val eventChunk = chunkLoadedEvent.chunk
     val chunkColumn = eventChunk.chunkColumn
     for (localX in 0 until Chunk.CHUNK_SIZE) {
       val worldToChunkLight = chunkColumn.topBlockHeight(localX, FeatureFlag.BLOCKS_LIGHT_FLAG).worldToChunk()

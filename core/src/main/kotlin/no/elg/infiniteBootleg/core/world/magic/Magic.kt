@@ -15,7 +15,7 @@ import no.elg.infiniteBootleg.protobuf.ProtoWorld.Element as ProtoElement
 
 private val logger = KotlinLogging.logger {}
 
-data class Wood(val type: WoodType, val rating: WoodRating) :
+value class Wood(val type: WoodType, val rating: WoodRating) :
   MagicEffects,
   Equippable,
   Named,
@@ -44,7 +44,7 @@ data class Wood(val type: WoodType, val rating: WoodRating) :
   }
 }
 
-data class Gem(val type: GemType, val rating: GemRating) :
+value class Gem(val type: GemType, val rating: GemRating) :
   MagicEffects,
   Equippable,
   Named,
@@ -71,16 +71,17 @@ data class Gem(val type: GemType, val rating: GemRating) :
   }
 }
 
-data class Ring(val type: RingType<RingRating?>, val rating: RingRating?) :
+value class Ring(val type: RingType<RingRating?>, val rating: RingRating?) :
   MagicEffects,
   Named,
   Equippable {
 
-  override val displayName: String = if (rating != null) {
-    "${rating.displayName} ${type.displayName}"
-  } else {
-    type.displayName
-  }
+  override val displayName: String
+    get() = if (rating != null) {
+      "${rating.displayName} ${type.displayName}"
+    } else {
+      type.displayName
+    }
 
   override fun onSpellCreate(state: MutableSpellState) = type.onSpellCreate(state, rating)
   override fun onSpellCast(state: SpellState, spellEntity: Entity) = type.onSpellCast(state, spellEntity, rating)

@@ -9,7 +9,7 @@ import no.elg.infiniteBootleg.core.world.chunks.Chunk
 /**
  * Fired when a chunk has been fully loaded and can be used normally
  */
-data class ChunkLoadedEvent(override val chunk: Chunk, val isNewlyGenerated: Boolean) :
+value class ChunkLoadedEvent(override val chunk: Chunk, val isNewlyGenerated: Boolean) :
   ThreadedEvent,
   ChunkEvent,
   ReasonedEvent {

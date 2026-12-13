@@ -63,8 +63,8 @@ object TextureNeighbor {
     logger.debug { "Generated ${textureNeighbors.map { it.value.size }.sum()} neighbor textures" }
   }
 
-  data class NeighborTexture(val textureRegion: RotatableTextureRegion, val neighbor: Set<Pair<Direction, Material>>) {
-    val directions: Int = neighbor.size
+  value class NeighborTexture(val textureRegion: RotatableTextureRegion, val neighbor: Set<Pair<Direction, Material>>) {
+    val directions: Int get() = neighbor.size
     fun matches(neighbors: EnumMap<Direction, Material>) = neighbor.all { (dir, mat) -> neighbors[dir] == mat }
   }
 }

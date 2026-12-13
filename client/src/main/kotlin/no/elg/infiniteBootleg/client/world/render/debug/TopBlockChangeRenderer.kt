@@ -36,8 +36,8 @@ class TopBlockChangeRenderer(private val worldRender: ClientWorldRender) :
   override val isActive: Boolean
     get() = (Settings.renderTopBlockChanges && newlyUpdatedChunks.isNotEmpty()) || Settings.renderTopBlocks
 
-  data class ChunkColumnUpdate(
-    val progress: ProgressHandler,
+  value class ChunkColumnUpdate(
+    val progressHandler: ProgressHandler,
     val index: Long,
     val worldX: Float,
     val worldNewY: Float,
@@ -46,14 +46,13 @@ class TopBlockChangeRenderer(private val worldRender: ClientWorldRender) :
     val diff: LongArray
   ) {
     override fun equals(other: Any?): Boolean {
-      if (this === other) return true
       if (other !is ChunkColumnUpdate) return false
 
       if (index != other.index) return false
       if (worldX != other.worldX) return false
       if (worldNewY != other.worldNewY) return false
       if (worldOldY != other.worldOldY) return false
-      if (progress != other.progress) return false
+      if (progressHandler != other.progressHandler) return false
       if (flagSetting != other.flagSetting) return false
       if (!diff.contentEquals(other.diff)) return false
 
@@ -65,14 +64,14 @@ class TopBlockChangeRenderer(private val worldRender: ClientWorldRender) :
       result = 31 * result + worldX.hashCode()
       result = 31 * result + worldNewY.hashCode()
       result = 31 * result + worldOldY.hashCode()
-      result = 31 * result + progress.hashCode()
+      result = 31 * result + progressHandler.hashCode()
       result = 31 * result + flagSetting.hashCode()
       result = 31 * result + diff.contentHashCode()
       return result
     }
   }
 
-  data class FlagSetting(
+  value class FlagSetting(
     val newColor: Color,
     val oldColor: Color,
     val width: Float = BLOCK_TEXTURE_SIZE_F,
@@ -93,7 +92,7 @@ class TopBlockChangeRenderer(private val worldRender: ClientWorldRender) :
           val index = compactInt(e.chunkX.chunkToWorld(e.localX), flag)
           val flagSetting = flagSettings[flag] ?: continue
           val chunkColumnUpdate = ChunkColumnUpdate(
-            progress = ProgressHandler(2f),
+            progressHandler = ProgressHandler(2f),
             index = index,
             worldX = e.chunkX.chunkToWorld(e.localX).toFloat(),
             worldNewY = e.newTopWorldY.toFloat(),
@@ -110,7 +109,7 @@ class TopBlockChangeRenderer(private val worldRender: ClientWorldRender) :
   override fun render() {
     shapeRenderer.safeUse(ShapeRenderer.ShapeType.Filled, camera.combined) {
       for ((progressHandler, index, worldX, worldNewY, worldOldY, flagSetting, diff) in newlyUpdatedChunks.values) {
-        val progress = progressHandler.updateAndGetProgress(Gdx.graphics.deltaTime)
+        val progressPercent = progressHandler.updateAndGetProgress(Gdx.graphics.deltaTime)
         if (progressHandler.isDone()) {
           newlyUpdatedChunks.remove(index)
           continue
@@ -118,7 +117,7 @@ class TopBlockChangeRenderer(private val worldRender: ClientWorldRender) :
 
         fun renderBlock(color: Color, worldX: Float, worldY: Float) {
           shapeRenderer.color.set(color)
-          shapeRenderer.color.a = progress
+          shapeRenderer.color.a = progressPercent
           shapeRenderer.rect(
             worldX * BLOCK_TEXTURE_SIZE_F + flagSetting.offsetX,
             worldY * BLOCK_TEXTURE_SIZE_F + flagSetting.offsetY,
