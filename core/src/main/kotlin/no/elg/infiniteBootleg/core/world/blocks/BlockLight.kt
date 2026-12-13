@@ -1,30 +1,16 @@
 package no.elg.infiniteBootleg.core.world.blocks
 
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import ktx.collections.GdxArray
-import ktx.collections.isNotEmpty
 import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.events.BlockLightChangedEvent
 import no.elg.infiniteBootleg.core.events.api.EventManager
 import no.elg.infiniteBootleg.core.util.LocalCoord
 import no.elg.infiniteBootleg.core.util.WorldCoord
 import no.elg.infiniteBootleg.core.util.chunkToWorld
-import no.elg.infiniteBootleg.core.util.dst2
-import no.elg.infiniteBootleg.core.util.isWithinRadius
-import no.elg.infiniteBootleg.core.world.Material.Companion.emitsLight
-import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.worldX
-import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.worldY
 import no.elg.infiniteBootleg.core.world.blocks.LightMap.Companion.Brightness
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
 import no.elg.infiniteBootleg.core.world.chunks.ChunkColumn
-import no.elg.infiniteBootleg.core.world.light.LightCalculator
-import no.elg.infiniteBootleg.core.world.world.World
-import no.elg.infiniteBootleg.core.world.world.World.Companion.HALF_BLOCK_SIZE
-import kotlin.math.max
-import kotlin.math.min
 
 class BlockLight(val chunk: Chunk, val localX: LocalCoord, val localY: LocalCoord) {
 
@@ -123,167 +109,24 @@ class BlockLight(val chunk: Chunk, val localX: LocalCoord, val localY: LocalCoor
       setToSkyLight(publishEvent = true)
       return true
     }
-    return coroutineScope {
-      // find light sources around this block
-      val deferredBlocks = listOf(
-        async { findLuminescentBlocks(worldX, worldY) },
-        async { findSkylightBlocks(worldX, worldY) }
-      )
-      val (blockLights, skyLights) = deferredBlocks.awaitAll()
-      ensureActive()
 
-      val lightBlocks = if (blockLights.isEmpty && skyLights.isEmpty) {
-        if (isLit) {
-          setToNoLight(publishEvent = true)
-          return@coroutineScope true
-        }
-        return@coroutineScope false
-      } else if (blockLights.isEmpty) {
-        skyLights
-      } else if (skyLights.isEmpty) {
-        blockLights
-      } else {
-        skyLights.ensureCapacity(blockLights.size)
-        for (block in blockLights) {
-          if (block !in skyLights) {
-            skyLights.add(block)
-          }
-        }
-        skyLights
-      }
-      ensureActive()
-      val tmpLightMap = LightMap()
-      val calculator = LightCalculator(chunk.world)
-      for (neighbor in lightBlocks) {
-        calculator.accumulate(neighbor.worldX, neighbor.worldY, neighbor.material, worldX, worldY, tmpLightMap)
-      }
-      calculator.finish(tmpLightMap)
-      ensureActive()
+    val newLightMap = chunk.world.lightQuery.sample(worldX, worldY)
+    currentCoroutineContext().ensureActive()
 
-      averageBrightness = tmpLightMap.averageBrightness()
-      if (averageBrightness == COMPLETE_DARKNESS) {
-        setToNoLight(publishEvent = isLit)
-      } else {
-        isLit = true
-        isSkylight = false
-        lightMap = tmpLightMap
-        dispatchLightChangeEvent()
+    val newAverageBrightness = newLightMap.averageBrightness()
+    if (newAverageBrightness == COMPLETE_DARKNESS) {
+      if (!isLit) {
+        return false
       }
-      return@coroutineScope true
+      setToNoLight(publishEvent = true)
+    } else {
+      averageBrightness = newAverageBrightness
+      isLit = true
+      isSkylight = false
+      lightMap = newLightMap
+      dispatchLightChangeEvent()
     }
-  }
-
-  fun findLuminescentBlocks(worldX: WorldCoord, worldY: WorldCoord): GdxArray<Block> =
-    chunk.world.getBlocksAABBFromCenter(
-      worldX + HALF_BLOCK_SIZE,
-      worldY + HALF_BLOCK_SIZE,
-      World.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_F,
-      World.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_F,
-      raw = true,
-      loadChunk = false,
-      includeAir = false,
-      filter = EMITS_LIGHT_FILTER
-    )
-
-  fun findSkylightBlocks(worldX: WorldCoord, worldY: WorldCoord): GdxArray<Block> {
-    var skyblocks: GdxArray<Block>? = null
-    // Since we're not creating air blocks above, we will instead just load
-    for (offsetWorldX: LocalCoord in -World.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA..World.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA) {
-      val topWorldX: WorldCoord = worldX + offsetWorldX
-      val topWorldY: WorldCoord = chunk.world.getTopBlockWorldY(
-        topWorldX,
-        ChunkColumn.Companion.FeatureFlag.BLOCKS_LIGHT_FLAG
-      ) + 1
-
-      val topWorldYR: WorldCoord = chunk.world.getTopBlockWorldY(
-        topWorldX + 1,
-        ChunkColumn.Companion.FeatureFlag.BLOCKS_LIGHT_FLAG
-      ) + 1
-      val offsetYR: LocalCoord = topWorldYR - topWorldY
-
-      val topWorldYL: WorldCoord = chunk.world.getTopBlockWorldY(
-        topWorldX - 1,
-        ChunkColumn.Companion.FeatureFlag.BLOCKS_LIGHT_FLAG
-      ) + 1
-      val offsetYL: LocalCoord = topWorldYL - topWorldY
-
-      val offsetY: LocalCoord
-      val topWorldYLR: WorldCoord
-      if (offsetYL > offsetYR) {
-        offsetY = offsetYL
-        topWorldYLR = topWorldYL
-      } else {
-        offsetY = offsetYR
-        topWorldYLR = topWorldYR
-      }
-
-      if (offsetY <= MIN_Y_OFFSET) {
-        // Too little offset to bother with columns of skylight (or the block is above left and right)
-        val block = chunk.getBlock(topWorldX, topWorldY, loadChunk = false) ?: continue
-        if (skylightBlockFilter(worldX.toFloat(), worldY.toFloat(), block)) {
-          val actualSkyblocks = skyblocks ?: GdxArray<Block>(false, 1).also { array -> skyblocks = array }
-          actualSkyblocks.add(block)
-        }
-        continue
-      }
-      val findSkylightBlockColumn = findSkylightBlockColumn(
-        worldX.toFloat(),
-        worldY.toFloat(),
-        topWorldX.toFloat(),
-        topWorldY.toFloat(),
-        topWorldYLR.toFloat()
-      )
-      if (findSkylightBlockColumn.isNotEmpty()) {
-        if (skyblocks == null) {
-          skyblocks = findSkylightBlockColumn
-        } else {
-          skyblocks.addAll(findSkylightBlockColumn)
-        }
-      }
-    }
-    return skyblocks ?: World.EMPTY_BLOCKS_ARRAY
-  }
-
-  /**
-   * @return If the given block is a valid skylight candidate
-   */
-  private fun skylightBlockFilter(worldX: Float, worldY: Float, block: Block): Boolean =
-    !block.material.blocksLight &&
-      !block.material.emitsLight &&
-      block.chunk.chunkColumn.isBlockAboveTopBlock(
-        block.localX,
-        block.worldY,
-        ChunkColumn.Companion.FeatureFlag.BLOCKS_LIGHT_FLAG
-      ) &&
-      dst2(
-        worldX.toInt(),
-        worldY.toInt(),
-        block.worldX,
-        block.worldY
-      ) <= World.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_POW
-
-  /**
-   * Given two y-coordinates ([worldYA] and [worldYB]) get a column of blocks between the two
-   */
-  private fun findSkylightBlockColumn(
-    worldX: Float,
-    worldY: Float,
-    topWorldX: Float,
-    worldYA: Float,
-    worldYB: Float
-  ): GdxArray<Block> {
-    val worldYTop = min(max(worldYA, worldYB), worldY + World.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA)
-    val worldYBtm = max(min(worldYA, worldYB), worldY - World.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA)
-    val columnHeight = worldYTop - worldYBtm
-    if (columnHeight <= 0) {
-      // The bottom world y-coordinate is below (or at) the top world y-coordinate!
-      // This means the worldY coordinate is too far away from the potential skylight column
-      // thus no skylight can reach this block
-      return World.EMPTY_BLOCKS_ARRAY
-    }
-    return chunk.world.getBlocksAABB(topWorldX, worldYBtm, 0f, columnHeight, raw = false, loadChunk = false, includeAir = true) {
-      skylightBlockFilter(worldX, worldY, it.block)
-    }
+    return true
   }
 
   override fun equals(other: Any?): Boolean {
@@ -321,21 +164,7 @@ class BlockLight(val chunk: Chunk, val localX: LocalCoord, val localY: LocalCoor
     const val LIGHT_RESOLUTION = 2
     const val LIGHT_RESOLUTION_SQUARE = LIGHT_RESOLUTION * LIGHT_RESOLUTION
 
-    val EMITS_LIGHT_FILTER = { filterData: World.FilterData ->
-      val block = filterData.block
-      val material = block.material
-      material.emitsLight && isWithinRadius(
-        material.lightRelativeBrightness * World.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_F,
-        filterData.centerWorldX,
-        filterData.centerWorldY,
-        block.worldX,
-        block.worldY
-      )
-    }
-
     inline fun lightMapIndex(dx: Int, dy: Int): Int = dx * LIGHT_RESOLUTION + dy
-
-    const val MIN_Y_OFFSET = 1
 
     fun centerOfSubcell(subcellCoordinate: Int): Double = ((1.0 / LIGHT_RESOLUTION) + subcellCoordinate.toDouble()) / LIGHT_RESOLUTION
   }

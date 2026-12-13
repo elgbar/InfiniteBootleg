@@ -109,6 +109,8 @@ data class LightMap(
     typealias Brightness = Float
     typealias BrightnessArray = FloatArray
 
+    value class Cellbrightness(val b11: Brightness, val b12: Brightness, val b21: Brightness, val b22: Brightness)
+
     fun fullyDark() = BrightnessArray(LIGHT_RESOLUTION_SQUARE) { COMPLETE_DARKNESS }
     fun fullyBright() = BrightnessArray(LIGHT_RESOLUTION_SQUARE) { FULL_BRIGHTNESS }
 

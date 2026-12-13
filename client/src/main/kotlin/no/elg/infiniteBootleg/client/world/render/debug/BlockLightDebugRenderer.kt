@@ -21,9 +21,8 @@ import no.elg.infiniteBootleg.core.util.component1
 import no.elg.infiniteBootleg.core.util.component2
 import no.elg.infiniteBootleg.core.util.safeUse
 import no.elg.infiniteBootleg.core.util.worldToScreen
+import no.elg.infiniteBootleg.core.world.Material.Companion.emitsLight
 import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.BLOCK_TEXTURE_SIZE_F
-import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.worldX
-import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.worldY
 
 class BlockLightDebugRenderer(private val worldRender: ClientWorldRender) :
   OverlayRenderer,
@@ -78,17 +77,11 @@ class BlockLightDebugRenderer(private val worldRender: ClientWorldRender) :
     val pointerWorldX = mouseLocator.mouseBlockX
     val pointerWorldY = mouseLocator.mouseBlockY
 
-    val light = world.getBlockLight(pointerWorldX, pointerWorldY, false) ?: return
-    for (luminescentBlock in light.findLuminescentBlocks(pointerWorldX, pointerWorldY)) {
-      val lightX = luminescentBlock.worldX.toFloat().worldToScreen()
-      val lightY = luminescentBlock.worldY.toFloat().worldToScreen()
-      batch.draw(luminanceDebugTexture, lightX, lightY, BLOCK_TEXTURE_SIZE_F, BLOCK_TEXTURE_SIZE_F)
-    }
-
-    for (skyblock in light.findSkylightBlocks(pointerWorldX, pointerWorldY)) {
-      val lightX = skyblock.worldX.toFloat().worldToScreen()
-      val lightY = skyblock.worldY.toFloat().worldToScreen()
-      batch.draw(skylightDebugTexture, lightX, lightY, BLOCK_TEXTURE_SIZE_F, BLOCK_TEXTURE_SIZE_F)
+    val lightQuery = world.lightQuery
+    if (lightQuery.isAboveTopBlock(pointerWorldX, pointerWorldY)) return
+    lightQuery.forEachSource(pointerWorldX, pointerWorldY) { source ->
+      val texture = if (source.material.emitsLight) luminanceDebugTexture else skylightDebugTexture
+      batch.draw(texture, source.worldX.toFloat().worldToScreen(), source.worldY.toFloat().worldToScreen(), BLOCK_TEXTURE_SIZE_F, BLOCK_TEXTURE_SIZE_F)
     }
   }
 

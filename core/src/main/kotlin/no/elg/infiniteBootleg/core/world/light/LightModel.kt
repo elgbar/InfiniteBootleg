@@ -19,6 +19,11 @@ object LightModel {
   fun maxDistance(material: Material): Float = material.lightRelativeBrightness * World.LIGHT_SOURCE_MAX_DISTANCE_F
 
   /**
+   * @return How far (in blocks, center to center) to look for light emitting blocks of the given [material]. Slightly larger than [maxDistance]
+   */
+  fun searchRadius(material: Material): Float = material.lightRelativeBrightness * World.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_F
+
+  /**
    * @param distSq Squared distance from the light source
    * @param maxDistance How far the light reaches, see [maxDistance]
    * @return Light intensity in `0.0..1.0` at the given distance, using [Settings.lightIntensityMapping]

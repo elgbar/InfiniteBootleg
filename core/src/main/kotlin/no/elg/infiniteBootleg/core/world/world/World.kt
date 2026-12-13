@@ -118,6 +118,7 @@ import no.elg.infiniteBootleg.core.world.ecs.system.block.UpdateGridBlockSystem
 import no.elg.infiniteBootleg.core.world.ecs.system.event.PhysicsEventSystem
 import no.elg.infiniteBootleg.core.world.ecs.system.magic.SpellRemovalSystem
 import no.elg.infiniteBootleg.core.world.generator.chunk.ChunkGenerator
+import no.elg.infiniteBootleg.core.world.light.LightQuery
 import no.elg.infiniteBootleg.core.world.light.LightSource
 import no.elg.infiniteBootleg.core.world.loader.WorldLoader
 import no.elg.infiniteBootleg.core.world.loader.chunk.ChunkLoader
@@ -1044,6 +1045,11 @@ abstract class World(
     val chunk = getChunkFromWorld(worldX, worldY, loadChunk) ?: return null
     return chunk.getBlockLight(worldX.chunkOffset(), worldY.chunkOffset())
   }
+
+  /**
+   * Calculate the light of single blocks on demand, e.g., for game rules. Works the same on the server and the client
+   */
+  val lightQuery: LightQuery get() = LightQuery(this)
 
   /**
    * Call [action] for each light source within the given world coordinates (all inclusive). Only loaded chunks are searched, no chunks will be loaded

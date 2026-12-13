@@ -36,6 +36,7 @@ object DebugText {
 
   private val dotFourFormat = DecimalFormat("0.0000")
   private val cellColor = Color()
+  private val queryCellColor = Color()
 
   fun fpsString(sb: StringBuilder, world: ClientWorld?) {
     val worldTps = world?.worldTicker?.realTPS ?: -1
@@ -67,7 +68,15 @@ object DebugText {
       cellColor.b = b[lightMapIndex]
     }
     val lightSourcesInChunk = chunk?.lightSources?.size ?: -1
-    val format = "lit? %-5s (darkness arr? %-5s) sky? %-5s (sky arr? %-5s) avg brt %1.3f sub-cell[%1d, %1d] c %s tm %s im %s cec %-5s outline %s @%.2f chunk lights %d"
+
+    // The same light calculated by the on-demand query, should match the legacy block light above
+    val queryLightMap = world.lightQuery.sample(mouseBlockX, mouseBlockY)
+    val queryLightMapIndex = lightMapIndex(rawX, rawY)
+    queryCellColor.set(queryLightMap.r[queryLightMapIndex], queryLightMap.g[queryLightMapIndex], queryLightMap.b[queryLightMapIndex], 1f)
+    val queryAvg = queryLightMap.averageBrightness()
+
+    val format =
+      "lit? %-5s (darkness arr? %-5s) sky? %-5s (sky arr? %-5s) avg brt %1.3f sub-cell[%1d, %1d] c %s tm %s im %s cec %-5s outline %s @%.2f chunk lights %d | query avg brt %1.3f c %s"
     sb.append(
       String.format(
         format,
@@ -84,7 +93,9 @@ object DebugText {
         Settings.lightColorEnergyCompensation,
         Settings.outlineFunc,
         Settings.outlineHighlightPercent,
-        lightSourcesInChunk
+        lightSourcesInChunk,
+        queryAvg,
+        queryCellColor.toString()
       )
     )
   }
