@@ -79,7 +79,6 @@ import no.elg.infiniteBootleg.core.world.ecs.components.tags.FlyingTag.Companion
 import no.elg.infiniteBootleg.core.world.ecs.components.tags.IgnorePlaceableCheckTag.Companion.ignorePlaceableCheck
 import no.elg.infiniteBootleg.core.world.render.WorldRender.Companion.MAX_ZOOM
 import no.elg.infiniteBootleg.core.world.render.WorldRender.Companion.MIN_ZOOM
-import no.elg.infiniteBootleg.core.world.world.World.Companion.LIGHT_SOURCE_LOOK_BLOCKS
 import java.util.Locale
 
 private val logger = KotlinLogging.logger {}
@@ -698,7 +697,7 @@ class ClientCommands : CommonCommands() {
   fun torchTest(delayMillis: Long = 50) =
     matTest(delayMillis) { world, x, y ->
       world.setBlock(x, y, Material.Sand, prioritize = true)
-      world.setBlock(x, y - LIGHT_SOURCE_LOOK_BLOCKS, Material.Torch, prioritize = true)
+      world.setBlock(x, y - 10, Material.Torch, prioritize = true)
     }
 
   fun sandTest(delayMillis: Long = 50) =
