@@ -66,7 +66,8 @@ object DebugText {
       cellColor.g = g[lightMapIndex]
       cellColor.b = b[lightMapIndex]
     }
-    val format = "lit? %-5s (darkness arr? %-5s) sky? %-5s (sky arr? %-5s) avg brt %1.3f sub-cell[%1d, %1d] c %s tm %s im %s cec %-5s outline %s @%.2f"
+    val lightSourcesInChunk = chunk?.lightSources?.size ?: -1
+    val format = "lit? %-5s (darkness arr? %-5s) sky? %-5s (sky arr? %-5s) avg brt %1.3f sub-cell[%1d, %1d] c %s tm %s im %s cec %-5s outline %s @%.2f chunk lights %d"
     sb.append(
       String.format(
         format,
@@ -82,7 +83,8 @@ object DebugText {
         Settings.lightIntensityMapping.name,
         Settings.lightColorEnergyCompensation,
         Settings.outlineFunc,
-        Settings.outlineHighlightPercent
+        Settings.outlineHighlightPercent,
+        lightSourcesInChunk
       )
     )
   }

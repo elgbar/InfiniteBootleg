@@ -118,6 +118,7 @@ import no.elg.infiniteBootleg.core.world.ecs.system.block.UpdateGridBlockSystem
 import no.elg.infiniteBootleg.core.world.ecs.system.event.PhysicsEventSystem
 import no.elg.infiniteBootleg.core.world.ecs.system.magic.SpellRemovalSystem
 import no.elg.infiniteBootleg.core.world.generator.chunk.ChunkGenerator
+import no.elg.infiniteBootleg.core.world.light.LightSource
 import no.elg.infiniteBootleg.core.world.loader.WorldLoader
 import no.elg.infiniteBootleg.core.world.loader.chunk.ChunkLoader
 import no.elg.infiniteBootleg.core.world.loader.chunk.FullChunkLoader
@@ -1042,6 +1043,29 @@ abstract class World(
   fun getBlockLight(worldX: WorldCoord, worldY: WorldCoord, loadChunk: Boolean = true): BlockLight? {
     val chunk = getChunkFromWorld(worldX, worldY, loadChunk) ?: return null
     return chunk.getBlockLight(worldX.chunkOffset(), worldY.chunkOffset())
+  }
+
+  /**
+   * Call [action] for each light source within the given world coordinates (all inclusive). Only loaded chunks are searched, no chunks will be loaded
+   */
+  inline fun forEachLightSource(
+    minWorldX: WorldCoord,
+    minWorldY: WorldCoord,
+    maxWorldX: WorldCoord,
+    maxWorldY: WorldCoord,
+    action: (LightSource) -> Unit
+  ) {
+    for (chunkX in minWorldX.worldToChunk()..maxWorldX.worldToChunk()) {
+      for (chunkY in minWorldY.worldToChunk()..maxWorldY.worldToChunk()) {
+        val chunk = getChunk(chunkX, chunkY, load = false) ?: continue
+        if (chunk.isInvalid) continue
+        for (source in chunk.lightSources) {
+          if (source.worldX in minWorldX..maxWorldX && source.worldY in minWorldY..maxWorldY) {
+            action(source)
+          }
+        }
+      }
+    }
   }
 
   /**

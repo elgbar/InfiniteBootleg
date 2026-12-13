@@ -4,6 +4,7 @@ import com.badlogic.ashley.core.Entity
 import com.badlogic.gdx.box2d.structs.b2BodyId
 import io.github.oshai.kotlinlogging.KotlinLogging
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet
+import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -37,10 +38,13 @@ import no.elg.infiniteBootleg.core.util.stringifyCompactLoc
 import no.elg.infiniteBootleg.core.world.Material
 import no.elg.infiniteBootleg.core.world.Material.Companion.emitsLight
 import no.elg.infiniteBootleg.core.world.blocks.Block
+import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.materialOrAir
 import no.elg.infiniteBootleg.core.world.blocks.BlockLight
 import no.elg.infiniteBootleg.core.world.box2d.ChunkBody
 import no.elg.infiniteBootleg.core.world.ecs.load
 import no.elg.infiniteBootleg.core.world.ecs.save
+import no.elg.infiniteBootleg.core.world.light.LightSource
+import no.elg.infiniteBootleg.core.world.light.LightSource.Companion.NO_LIGHT_SOURCES
 import no.elg.infiniteBootleg.core.world.world.World
 import no.elg.infiniteBootleg.protobuf.ProtoWorld
 import no.elg.infiniteBootleg.protobuf.chunk
@@ -107,6 +111,10 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
   var recalculateLightJob: Job? = null
 
   private val lightLocs = LongOpenHashSet(0)
+
+  @Volatile
+  final override var lightSources: Array<LightSource> = NO_LIGHT_SOURCES
+    private set
 
   /**Single 1d array stored in a row major order*/
   private val blockLights = Array(Chunk.CHUNK_SIZE * Chunk.CHUNK_SIZE) { i ->
@@ -223,6 +231,9 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
         return currBlock
       }
       blocks[localX][localY] = block
+      if (initialized && (currBlock.materialOrAir().emitsLight || block.materialOrAir().emitsLight)) {
+        rebuildLightSources()
+      }
       currBlock
     }
     if (isRealChange) {
@@ -460,9 +471,30 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
       return
     }
     initializing = false
+    // Rebuild after marking the chunk as initialized, so a block set while loading is either seen here or updates the light sources itself
+    synchronized(blocks) {
+      rebuildLightSources()
+    }
     dirty()
     chunkBody.update()
     chunkListeners.registerListeners()
+  }
+
+  /**
+   * Replace [lightSources] with a new snapshot of all light emitting blocks in this chunk. Must be called while holding the [blocks] lock
+   */
+  private fun rebuildLightSources() {
+    var sources: ObjectArrayList<LightSource>? = null
+    for (localX in 0 until Chunk.CHUNK_SIZE) {
+      for (localY in 0 until Chunk.CHUNK_SIZE) {
+        val material = blocks[localX][localY]?.material ?: continue
+        if (material.emitsLight) {
+          val actualSources = sources ?: ObjectArrayList<LightSource>(1).also { sources = it }
+          actualSources += LightSource(chunkX.chunkToWorld(localX), chunkY.chunkToWorld(localY), material)
+        }
+      }
+    }
+    lightSources = sources?.toTypedArray() ?: NO_LIGHT_SOURCES
   }
 
   override fun queryEachEntities(callback: ((b2BodyId, Entity) -> Unit)) {
