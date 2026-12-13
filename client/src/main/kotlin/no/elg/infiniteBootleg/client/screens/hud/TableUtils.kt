@@ -42,6 +42,7 @@ fun updateAllValues(onAnyElementChanged: MutableList<suspend () -> Unit>) {
 }
 
 @Scene2dDsl
+@IgnorableReturnValue
 fun KTable.toggleableDebugButton(
   name: String,
   description: String? = null,
@@ -56,6 +57,7 @@ fun KTable.toggleableDebugButton(
   }
 
 @Scene2dDsl
+@IgnorableReturnValue
 fun KTable.toggleableDebugButton(
   name: String,
   description: String? = null,
@@ -66,6 +68,7 @@ fun KTable.toggleableDebugButton(
 ): VisTextButton = suspendedToggleableDebugButton(name, description, style, onAnyElementChanged, booleanGetter, safeGetter = true, onToggle)
 
 @Scene2dDsl
+@IgnorableReturnValue
 fun KTable.suspendedToggleableDebugButton(
   name: String,
   description: String? = null,
@@ -102,6 +105,7 @@ fun KTable.suspendedToggleableDebugButton(
   }
 
 @Scene2dDsl
+@IgnorableReturnValue
 fun KTable.intSpinner(
   name: String,
   srcValueGetter: () -> Number,
@@ -114,6 +118,7 @@ fun KTable.intSpinner(
 ) = floatSpinner(name, srcValueGetter, min, max, step, decimals, onAnyElementChanged) { onChange(it.toInt()) }
 
 @Scene2dDsl
+@IgnorableReturnValue
 fun KTable.floatSpinner(
   name: String,
   srcValueGetter: () -> Number,
@@ -126,6 +131,7 @@ fun KTable.floatSpinner(
 ) = suspendedFloatSpinner(name, srcValueGetter, safeGetter = true, min, max, step, decimals, onAnyElementChanged, onChange)
 
 @Scene2dDsl
+@IgnorableReturnValue
 fun KTable.suspendedFloatSpinner(
   name: String,
   srcValueGetter: suspend () -> Number,
@@ -153,6 +159,7 @@ fun KTable.suspendedFloatSpinner(
 }
 
 @Scene2dDsl
+@IgnorableReturnValue
 inline fun <reified T : Enum<T>> KWidget<*>.enumSelector(
   onAnyElementChanged: MutableList<suspend () -> Unit>,
   initialElement: T,
@@ -164,6 +171,7 @@ inline fun <reified T : Enum<T>> KWidget<*>.enumSelector(
 }
 
 @Scene2dDsl
+@IgnorableReturnValue
 inline fun <reified T : Any> KWidget<*>.sealedSelector(
   onAnyElementChanged: MutableList<suspend () -> Unit>,
   initialElement: T,
@@ -175,6 +183,7 @@ inline fun <reified T : Any> KWidget<*>.sealedSelector(
 }
 
 @Scene2dDsl
+@IgnorableReturnValue
 fun <T> KWidget<*>.genericSelector(
   onAnyElementChanged: MutableList<suspend () -> Unit>,
   name: String,
@@ -195,6 +204,7 @@ fun <T> KWidget<*>.genericSelector(
 }
 
 @Scene2dDsl
+@IgnorableReturnValue
 fun KVisTable.section(theRow: KTable.() -> Unit) {
   contract { callsInPlace(theRow, InvocationKind.EXACTLY_ONCE) }
   theRow()
@@ -202,6 +212,7 @@ fun KVisTable.section(theRow: KTable.() -> Unit) {
 }
 
 @Scene2dDsl
+@IgnorableReturnValue
 fun KVisTable.aSeparator(cols: Int = this.columns) {
   section {
     separator {
@@ -212,6 +223,7 @@ fun KVisTable.aSeparator(cols: Int = this.columns) {
 }
 
 @Scene2dDsl
+@IgnorableReturnValue
 fun KTable.floatSlider(
   name: String,
   srcValueGetter: () -> Number,
