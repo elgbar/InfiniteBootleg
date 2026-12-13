@@ -113,6 +113,7 @@ object EventManager {
    * @param event The event to notify about
    */
   inline fun <reified T : Event> dispatchEventAsync(event: T, reason: String? = null) {
+    (event as? ThreadedEvent)?.checkDispatchThread()
     launchOnEventsSuspendable { dispatchEvent(T::class, event, reason) }
   }
 
@@ -127,6 +128,7 @@ object EventManager {
 
   // impl note: Not inline to make it easier to track during profiling/debugging
   fun <T : Event> dispatchEvent(eventClass: KClass<T>, event: T, reason: String? = null) {
+    (event as? ThreadedEvent)?.checkDispatchThread()
     dispatchedEvents.incrementAndGet()
 
     weakListeners.getIfPresent(eventClass)?.asMap()?.keys?.forEach {
