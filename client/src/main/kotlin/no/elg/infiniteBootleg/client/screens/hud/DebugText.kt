@@ -17,6 +17,7 @@ import no.elg.infiniteBootleg.core.util.fastIntFormat
 import no.elg.infiniteBootleg.core.util.toComponentsString
 import no.elg.infiniteBootleg.core.util.worldToChunk
 import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.materialOrAir
+import no.elg.infiniteBootleg.core.world.blocks.LightMap.Companion.SKYLIGHT_LIGHT_MAP
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
 import no.elg.infiniteBootleg.core.world.chunks.ChunkColumn.Companion.FeatureFlag
 import no.elg.infiniteBootleg.core.world.chunks.TexturedChunk
@@ -36,6 +37,7 @@ object DebugText {
   private val dotFourFormat = DecimalFormat("0.0000")
   private val cellColor = Color()
   private val queryCellColor = Color()
+  private val gpuCellColor = Color()
 
   fun fpsString(sb: StringBuilder, world: ClientWorld?) {
     val worldTps = world?.worldTicker?.realTPS ?: -1
@@ -73,8 +75,10 @@ object DebugText {
     queryCellColor.set(queryCellLight.r, queryCellLight.g, queryCellLight.b, 1f)
     val queryAvg = queryLightMap.averageBrightness()
 
+    val gpu = gpuLight(world, mouseBlockX, mouseBlockY, rawX, rawY, queryAvg)
+
     val format =
-      "lit? %-5s (darkness arr? %-5s) sky? %-5s (sky arr? %-5s) avg brt %1.3f sub-cell[%1d, %1d] c %s tm %s im %s cec %-5s outline %s @%.2f chunk lights %d | query avg brt %1.3f c %s"
+      "lit? %-5s (darkness arr? %-5s) sky? %-5s (sky arr? %-5s) avg brt %1.3f sub-cell[%1d, %1d] c %s tm %s im %s cec %-5s outline %s @%.2f chunk lights %d | query avg brt %1.3f c %s | %s"
     sb.append(
       String.format(
         format,
@@ -93,9 +97,35 @@ object DebugText {
         Settings.outlineHighlightPercent,
         lightSourcesInChunk,
         queryAvg,
-        queryCellColor.toString()
+        queryCellColor.toString(),
+        gpu
       )
     )
+  }
+
+  /**
+   * The light the GPU drew, read back and tone mapped on the CPU like the composite does. Should match the query, up to the precision of the 16-bit float framebuffer
+   */
+  private fun gpuLight(
+    world: ClientWorld,
+    worldX: WorldCoord,
+    worldY: WorldCoord,
+    subcellX: Int,
+    subcellY: Int,
+    queryAvg: Float
+  ): String {
+    if (!Settings.gpuLightingActive) return "gpu off"
+    val render = world.render
+    val isSky = render.lightOpacity.isSky(worldX, worldY) ?: return "gpu outside region"
+    val lightMap = if (isSky) {
+      SKYLIGHT_LIGHT_MAP
+    } else {
+      render.gpuLight.readRawLightMap(worldX, worldY)?.toneMapped(Settings.lightToneMapping) ?: return "gpu outside region"
+    }
+    val cellLight = lightMap[subcellX, subcellY]
+    gpuCellColor.set(cellLight.r, cellLight.g, cellLight.b, 1f)
+    val avg = lightMap.averageBrightness()
+    return String.format("gpu avg brt %1.3f c %s (diff %+.4f)", avg, gpuCellColor.toString(), avg - queryAvg)
   }
 
   fun pointing(sb: StringBuilder, world: ClientWorld, mouseBlockX: Int, mouseBlockY: Int) {

@@ -12,6 +12,7 @@ import com.badlogic.gdx.graphics.glutils.FrameBuffer
 import com.badlogic.gdx.graphics.glutils.GLFrameBuffer
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.math.Matrix4
+import com.badlogic.gdx.utils.BufferUtils
 import com.badlogic.gdx.utils.Disposable
 import ktx.graphics.use
 import no.elg.infiniteBootleg.core.Settings
@@ -19,6 +20,8 @@ import no.elg.infiniteBootleg.core.util.BlockUnit
 import no.elg.infiniteBootleg.core.util.WorldCoord
 import no.elg.infiniteBootleg.core.util.chunkToWorld
 import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.LIGHT_RESOLUTION
+import no.elg.infiniteBootleg.core.world.blocks.CellLight
+import no.elg.infiniteBootleg.core.world.blocks.LightMap
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
 import no.elg.infiniteBootleg.core.world.light.LightModel
 import no.elg.infiniteBootleg.core.world.light.LightSource
@@ -53,6 +56,16 @@ class GpuLightTextureUpdater : Disposable {
       field = value
     }
 
+  /** World coordinate of the bottom left block of [fbo] */
+  private var fboOriginX: WorldCoord = 0
+  private var fboOriginY: WorldCoord = 0
+
+  /** RGBA of the 2x2 subcells of one block, for [readRawLightMap] */
+  private val readBackBuffer = BufferUtils.newFloatBuffer(LIGHT_RESOLUTION * LIGHT_RESOLUTION * 4)
+
+  /** 16 ints, as some drivers write more than one value for glGetIntegerv */
+  private val boundFramebuffer = BufferUtils.newIntBuffer(16)
+
   /**
    * Add the light of every source in the [opacity] texture's region into [fbo], one pixel per subcell, before tone mapping.
    * Must be called on the render thread, outside of any batch
@@ -68,6 +81,8 @@ class GpuLightTextureUpdater : Disposable {
     val maxX: WorldCoord = originX + widthBlocks - 1
     val maxY: WorldCoord = originY + heightBlocks - 1
 
+    fboOriginX = originX
+    fboOriginY = originY
     ensureFrameBuffer(widthBlocks, heightBlocks).use {
       // Alpha is the intensity channel, so it must start at 0 as well
       Gdx.gl.glClearColor(0f, 0f, 0f, 0f)
@@ -111,6 +126,34 @@ class GpuLightTextureUpdater : Disposable {
     projection.setToOrtho2D(0f, 0f, blockWidth.toFloat(), blockHeight.toFloat())
     fbo = newFbo
     return newFbo
+  }
+
+  /**
+   * Read the raw light of one block back from [fbo], before tone mapping, to compare with the CPU. For debugging only:
+   * reading from the GPU waits for it to finish drawing, so do not call it for many blocks per frame
+   *
+   * Open sky is never accumulated and reads as no light, check [OpacityTexture.isSky] first like the composite does
+   *
+   * @return `null` when there is no light yet, or the block is outside its region
+   */
+  fun readRawLightMap(worldX: WorldCoord, worldY: WorldCoord): LightMap? {
+    val fbo = fbo ?: return null
+    val x = (worldX - fboOriginX) * LIGHT_RESOLUTION
+    val y = (worldY - fboOriginY) * LIGHT_RESOLUTION
+    if (x < 0 || y < 0 || x + LIGHT_RESOLUTION > fbo.width || y + LIGHT_RESOLUTION > fbo.height) return null
+
+    // Read from the light framebuffer, then put back whatever was bound (normally the screen)
+    Gdx.gl.glGetIntegerv(GL20.GL_FRAMEBUFFER_BINDING, boundFramebuffer)
+    Gdx.gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, fbo.framebufferHandle)
+    Gdx.gl.glReadPixels(x, y, LIGHT_RESOLUTION, LIGHT_RESOLUTION, GL20.GL_RGBA, GL20.GL_FLOAT, readBackBuffer)
+    Gdx.gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, boundFramebuffer.get(0))
+
+    fun cell(pixel: Int): CellLight {
+      val i = pixel * 4
+      return CellLight(readBackBuffer.get(i), readBackBuffer.get(i + 1), readBackBuffer.get(i + 2), readBackBuffer.get(i + 3))
+    }
+    // Pixels come row by row from the bottom: (0,0) (1,0) (0,1) (1,1)
+    return LightMap(x0y0 = cell(0), x0y1 = cell(2), x1y0 = cell(1), x1y1 = cell(3))
   }
 
   /** The same values accumulate() works out per source on the CPU */
