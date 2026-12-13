@@ -77,7 +77,7 @@ sealed interface Material : ContainerElement {
 
   /**
    * Relative brightness (in `0f..1f`) of this material, only applicable when [emitsLight].
-   * Half the value lets the light travel half as var and is half as bright at the origin block.
+   * Half the value lets the light travel half as far.
    */
   val lightRelativeBrightness: Float get() = 1f
 

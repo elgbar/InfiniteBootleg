@@ -1227,7 +1227,7 @@ abstract class World(
   /**
    * Filter data to filter on. Includes the current block and the parameters used in the blocks query
    */
-  data class FilterData(
+  class FilterData(
     /**
      * Current block to filter
      */
@@ -1419,13 +1419,13 @@ abstract class World(
     const val HALF_BLOCK_SIZE = BLOCK_SIZE / 2f
     const val HALF_BLOCK_SIZE_D = BLOCK_SIZE / 2.0
 
-    // Max distance a
+    // Max distance to calculate the light intensity
     const val LIGHT_SOURCE_MAX_DISTANCE = 20
     const val LIGHT_SOURCE_MAX_DISTANCE_F = LIGHT_SOURCE_MAX_DISTANCE.toFloat()
 
     // How far away (radius) to fetch block to look for lights
-    const val LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA = LIGHT_SOURCE_MAX_DISTANCE + 2
-    const val LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_F: Float = LIGHT_SOURCE_MAX_DISTANCE + 2f
+    const val LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA = LIGHT_SOURCE_MAX_DISTANCE + 1
+    const val LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_F: Float = LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA.toFloat()
     const val LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_POW = LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA * LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA
 
     const val TRY_LOCK_CHUNKS_DURATION_MS = 20L

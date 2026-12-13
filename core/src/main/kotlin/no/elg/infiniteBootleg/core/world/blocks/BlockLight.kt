@@ -467,7 +467,7 @@ class BlockLight(val chunk: Chunk, val localX: LocalCoord, val localY: LocalCoor
       val block = filterData.block
       val material = block.material
       material.emitsLight && isWithinRadius(
-        material.lightRelativeBrightness * World.LIGHT_SOURCE_MAX_DISTANCE_F,
+        material.lightRelativeBrightness * World.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_F,
         filterData.centerWorldX,
         filterData.centerWorldY,
         block.worldX,
