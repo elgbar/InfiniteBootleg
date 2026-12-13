@@ -260,7 +260,15 @@ fun Stage.addDebugOverlay(world: ClientWorld, staffMenu: IBVisWindow): IBVisWind
           onAnyElementChanged = onAnyElementChanged,
           property = Settings::debugEntityAtMouseInputEvent
         )
-//       Room for three more buttons
+
+        toggleableDebugButton(
+          "GPU light renderer",
+          "Render light on the GPU instead of the legacy per-block CPU light. The CPU light is kept to compare results",
+          onAnyElementChanged = onAnyElementChanged,
+          booleanGetter = { Settings.lightRenderer == Settings.LightRenderer.GPU },
+          onToggle = ClientMain.inst().console.exec::lightRenderer
+        )
+//       Room for two more buttons
       }
 
       sep()

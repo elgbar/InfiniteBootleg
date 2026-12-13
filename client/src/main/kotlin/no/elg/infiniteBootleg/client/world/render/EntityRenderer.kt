@@ -96,7 +96,8 @@ class EntityRenderer(private val worldRender: ClientWorldRender) : Renderer {
   }
 
   private fun setupEntityLight(centerPos: Vector2) {
-    if (Settings.renderLight) {
+    // Without the legacy light the entity is drawn unlit, the GPU light is applied on top of it
+    if (Settings.legacyLightingActive) {
       val blockX = centerPos.x.worldToBlock()
       val blockY = centerPos.y.worldToBlock()
       val topBlockY = world.getTopBlockWorldY(blockX, ChunkColumn.Companion.FeatureFlag.BLOCKS_LIGHT_FLAG)

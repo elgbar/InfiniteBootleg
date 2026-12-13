@@ -30,4 +30,7 @@ interface LitChunk {
    * Cheap fast-path when the queue is empty.
    */
   fun flushPendingLightUpdates()
+
+  /** Drop the pending-flush queue and cancel any running light recalculation */
+  fun cancelLightUpdates()
 }

@@ -54,6 +54,13 @@ object Settings {
    */
   var lightRenderer: LightRenderer = LightRenderer.CPU
 
+  /**
+   * If the legacy per-block light ([no.elg.infiniteBootleg.core.world.blocks.BlockLight]) is calculated and rendered.
+   *
+   * Only clients render light, so a server never calculates it. Game rules must use [no.elg.infiniteBootleg.core.world.light.LightQuery] instead
+   */
+  val legacyLightingActive: Boolean get() = renderLight && lightRenderer == LightRenderer.CPU && client
+
   enum class LightRenderer {
     CPU,
     GPU

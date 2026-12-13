@@ -56,7 +56,7 @@ class ChunkListeners(private val chunk: ChunkImpl) : Disposable {
        * Register a location to be updated on the next chunk tick
        */
       registerListenerConditionally { event: ChunkLightChangedEvent ->
-        if (Settings.renderLight && (chunk.compactLocation == event.chunkLoc || chunk.isNeighbor(event.chunkLoc))) {
+        if (Settings.legacyLightingActive && (chunk.compactLocation == event.chunkLoc || chunk.isNeighbor(event.chunkLoc))) {
           chunk.queueLightSource(compactChunkToWorld(event.chunkLoc, event.localX, event.localY))
         }
       },
@@ -65,7 +65,7 @@ class ChunkListeners(private val chunk: ChunkImpl) : Disposable {
        * Update chunk light when a chunk column is updated
        */
       registerListenerConditionally { event: ChunkColumnUpdatedEvent ->
-        if (Settings.renderLight && event.flag.isBlocksLightFlag() && event.chunkX in chunkLookRange) {
+        if (Settings.legacyLightingActive && event.flag.isBlocksLightFlag() && event.chunkX in chunkLookRange) {
           chunk.queueLightSources(event.calculatedDiffColumn)
         }
       },

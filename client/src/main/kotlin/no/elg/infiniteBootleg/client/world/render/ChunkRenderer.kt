@@ -26,6 +26,7 @@ import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.materialOrAir
 import no.elg.infiniteBootleg.core.world.blocks.BlockLight
 import no.elg.infiniteBootleg.core.world.blocks.BlockShape
 import no.elg.infiniteBootleg.core.world.blocks.LightMap
+import no.elg.infiniteBootleg.core.world.blocks.LightMap.Companion.SKYLIGHT_LIGHT_MAP
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
 import no.elg.infiniteBootleg.core.world.chunks.ChunkColumn
 import no.elg.infiniteBootleg.core.world.chunks.TexturedChunk
@@ -87,10 +88,11 @@ class ChunkRenderer(world: World) : Disposable {
             val isMarker = block.isMarkerBlock()
             if (material.invisibleBlock || isMarker) {
               if (isMarker && topLightBlockHeight == worldY) {
-                val blockLight = chunk.getBlockLight(localX, localY)
+                // Unlit (fully bright) when the legacy light is off, the GPU light is applied on top of the chunk texture
+                val lightMap = if (Settings.legacyLightingActive) chunk.getBlockLight(localX, localY).lightMap else SKYLIGHT_LIGHT_MAP
                 // Draw half the texture as sky and lower half as cave.
                 // This will remove visual artifact when a marker block is falling and updating the top light block height
-                drawHalfwayTexture(assets.caveTexture, assets.skyTexture, blockLight.lightMap, dx, dy)
+                drawHalfwayTexture(assets.caveTexture, assets.skyTexture, lightMap, dx, dy)
                 continue
               } else if (topLightBlockHeight < worldY) {
                 // Fast path for air above top light. It should always be lit 100%
@@ -110,7 +112,7 @@ class ChunkRenderer(world: World) : Disposable {
               }
             }
 
-            if (Settings.renderLight) {
+            if (Settings.legacyLightingActive) {
               val blockLight = chunk.getBlockLight(localX, localY)
               if (blockLight.isLit && (!blockLight.isSkylight || texture.rotationAllowed)) {
                 val rotation = if (isStair) NO_ROTATION else calculateRotation(chunk, localX, localY)
@@ -162,7 +164,7 @@ class ChunkRenderer(world: World) : Disposable {
                 val block = chunk.getRawBlock(localX, localY) ?: continue
                 if (block.isCollidable()) continue
 
-                if (Settings.renderLight) {
+                if (Settings.legacyLightingActive) {
                   val blockLight = chunk.getBlockLight(localX, localY)
                   if (!blockLight.isLit) continue
                 }

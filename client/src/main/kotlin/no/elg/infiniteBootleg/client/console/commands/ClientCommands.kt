@@ -238,7 +238,7 @@ class ClientCommands : CommonCommands() {
 
     world.readChunks { readableChunks ->
       readableChunks.values.forEach {
-        if (Settings.renderLight) {
+        if (Settings.legacyLightingActive) {
           it.updateAllBlockLights()
         }
         it.dirty()
@@ -247,6 +247,24 @@ class ClientCommands : CommonCommands() {
     logger.info {
       "Lighting is now ${Settings.renderLight.toAbled()}"
     }
+  }
+
+  @ConsoleDoc(description = "Toggle between the CPU (legacy, per block) and the GPU light renderer")
+  fun lightRenderer() {
+    Settings.lightRenderer = when (Settings.lightRenderer) {
+      Settings.LightRenderer.CPU -> Settings.LightRenderer.GPU
+      Settings.LightRenderer.GPU -> Settings.LightRenderer.CPU
+    }
+    world?.readChunks { readableChunks ->
+      readableChunks.values.forEach {
+        it.cancelLightUpdates()
+        if (Settings.legacyLightingActive) {
+          it.updateAllBlockLights()
+        }
+        it.dirty()
+      }
+    }
+    logger.info { "Light renderer is now ${Settings.lightRenderer}" }
   }
 
   @ConsoleDoc(description = "Toggle flight for player")

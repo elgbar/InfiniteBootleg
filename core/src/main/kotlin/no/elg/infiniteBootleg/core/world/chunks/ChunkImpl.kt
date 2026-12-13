@@ -253,7 +253,7 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
         // Only dispatch events when there is a real change and the chunk is initialized
         EventManager.dispatchEventAsync(BlockChangedEvent(currBlock, block))
 
-        if (Settings.renderLight) {
+        if (Settings.legacyLightingActive) {
           // Optimized to check blockLight last, ok to do it twice (it should be cached for the second lookup anyway(?))
           fun affectedByLight(block: Block?): Boolean =
             block != null && (block.material.emitsLight || (Settings.lightOcclusion && block.material.lightOpacity > 0f && getBlockLight(localX, localY).isLit))
@@ -299,9 +299,19 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
     }
   }
 
+  override fun cancelLightUpdates() {
+    synchronized(lightLocs) {
+      lightLocs.clear()
+    }
+    synchronized(this) {
+      recalculateLightJob?.cancel()
+      recalculateLightJob = null
+    }
+  }
+
   override fun flushPendingLightUpdates() {
     if (lightLocs.isEmpty()) return // Fast, unsynchronized return
-    if (!Settings.renderLight || !isValid || !world.isLoaded) return
+    if (!Settings.legacyLightingActive || !isValid || !world.isLoaded) return
     val sources = synchronized(lightLocs) {
       if (lightLocs.isEmpty()) return
       lightLocs.toLongArray().also { lightLocs.clear() }
@@ -325,7 +335,7 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
   }
 
   fun doUpdateLightMultipleSources(sources: WorldCompactLocArray, checkDistance: Boolean) {
-    if (Settings.renderLight && isValid && world.isLoaded) {
+    if (Settings.legacyLightingActive && isValid && world.isLoaded) {
       synchronized(this) {
         // TODO synchronize on something else
         if (!checkDistance) {
@@ -345,7 +355,7 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
    * @return if any block was recalculated
    */
   open suspend fun doUpdateLightMultipleSources0(sources: WorldCompactLocArray, checkDistance: Boolean): Boolean {
-    if (Settings.renderLight) {
+    if (Settings.legacyLightingActive) {
       val anyRecalculated = AtomicBoolean(false)
       coroutineScope {
         for (localX in 0 until Chunk.CHUNK_SIZE) {

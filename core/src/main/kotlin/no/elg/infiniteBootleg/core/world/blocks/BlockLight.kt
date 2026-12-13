@@ -89,7 +89,7 @@ class BlockLight(val chunk: Chunk, val localX: LocalCoord, val localY: LocalCoor
    * @return If any changes was made to the lighting
    */
   suspend fun recalculateLighting(): Boolean {
-    if (!Settings.renderLight || chunk.isInvalid) {
+    if (!Settings.legacyLightingActive || chunk.isInvalid) {
       return false
     }
     val worldX = chunk.chunkX.chunkToWorld(localX)

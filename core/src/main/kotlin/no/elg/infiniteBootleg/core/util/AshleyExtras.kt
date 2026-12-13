@@ -31,11 +31,7 @@ fun Entity.interactableBlocksWithinRadius(world: World, interactionRadius: Float
   return baseSeq.filter { worldLoc: WorldCompactLoc -> world.isChunkLoaded(worldLoc.worldToChunk()) }.filter { (targetX, targetY) ->
     ignorePlaceableCheck || (
       isBlockInsideRadius(worldX, worldY, targetX, targetY, interactionRadius) && (
-        !Settings.renderLight || world.getBlockLight(
-          targetX,
-          targetY,
-          false
-        )?.isLit ?: true
+        !Settings.renderLight || world.lightQuery.isLit(targetX, targetY)
         )
       )
   }

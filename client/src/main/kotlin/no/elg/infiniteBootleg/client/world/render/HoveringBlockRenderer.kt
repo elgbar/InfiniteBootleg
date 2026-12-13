@@ -96,7 +96,8 @@ class HoveringBlockRenderer(private val worldRender: ClientWorldRender) : Render
 
   private fun renderPlaceableBlock(world: World, texture: TextureRegion, blockWorldLoc: WorldCompactLoc, overrideAlpha: Float? = null) {
     val (blockWorldX, blockWorldY) = blockWorldLoc
-    val averageBrightness = if (Settings.renderLight) {
+    // Without the legacy light the block is drawn unlit, the GPU light is applied on top of it
+    val averageBrightness = if (Settings.legacyLightingActive) {
       val blockBrightness = world.getBlockLight(blockWorldX, blockWorldY, loadChunk = false)?.averageBrightness ?: BlockLight.FULL_BRIGHTNESS
       if (blockBrightness == BlockLight.COMPLETE_DARKNESS) {
         // no need to render a black block

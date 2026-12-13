@@ -5,6 +5,7 @@ import no.elg.infiniteBootleg.core.util.chunkOffset
 import no.elg.infiniteBootleg.core.util.dst2
 import no.elg.infiniteBootleg.core.util.isWithinRadius
 import no.elg.infiniteBootleg.core.util.worldToChunk
+import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.COMPLETE_DARKNESS
 import no.elg.infiniteBootleg.core.world.blocks.LightMap
 import no.elg.infiniteBootleg.core.world.blocks.LightMap.Companion.Brightness
 import no.elg.infiniteBootleg.core.world.blocks.LightMap.Companion.NO_LIGHTS_LIGHT_MAP
@@ -27,6 +28,22 @@ value class LightQuery(val world: World) {
    * @return The average brightness of the block at the given location, in `0f..1f`
    */
   fun brightness(worldX: WorldCoord, worldY: WorldCoord): Brightness = sample(worldX, worldY).averageBrightness()
+
+  /**
+   * Cheaper than checking [brightness] against [COMPLETE_DARKNESS], as it stops at the first light source that reaches the block
+   *
+   * @return If any light reaches the block at the given location
+   */
+  fun isLit(worldX: WorldCoord, worldY: WorldCoord): Boolean {
+    if (isAboveTopBlock(worldX, worldY)) return true
+    val calculator = LightCalculator(world)
+    forEachSource(worldX, worldY) { source ->
+      // Tone mapping keeps zero at zero and anything above zero, above zero; so the untone-mapped light of one source is enough
+      val light = calculator.accumulate(source.worldX, source.worldY, source.material, worldX, worldY, NO_LIGHTS_LIGHT_MAP)
+      if (light.averageBrightness() > COMPLETE_DARKNESS) return true
+    }
+    return false
+  }
 
   /**
    * Calculate the tone-mapped light of each sub-cell of the block at the given location
