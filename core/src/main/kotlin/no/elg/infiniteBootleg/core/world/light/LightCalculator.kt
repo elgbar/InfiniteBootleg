@@ -172,8 +172,9 @@ value class LightCalculator(val world: World) {
       if (cx == dstCellX && cy == dstCellY) break
 
       // Convert subcell coords to block coords
-      val stepBlockX: WorldCoord = Math.floorDiv(cx, LIGHT_RESOLUTION)
-      val stepBlockY: WorldCoord = Math.floorDiv(cy, LIGHT_RESOLUTION)
+      // note: this assumes LIGHT_RESOLUTION=2, otherwise we must use floorDiv
+      val stepBlockX: WorldCoord = cx shr 1 // Math.floorDiv(cx, LIGHT_RESOLUTION)
+      val stepBlockY: WorldCoord = cy shr 1 // Math.floorDiv(cy, LIGHT_RESOLUTION)
 
       if (stepBlockX != blockX || stepBlockY != blockY) {
         blockX = stepBlockX
