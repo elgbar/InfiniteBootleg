@@ -72,12 +72,14 @@ class ContainerChangeRenderer :
     }
   }
 
-  private val onContentChanged = EventManager.registerListener { (container, _, type): ContainerEvent.ContentChanged ->
-    if (type != null && (type.addedItem != null || type.removedItem != null) && isControlledContainer(container)) {
+  private val onContentChanged = EventManager.registerListener { containerEvent: ContainerEvent.ContentChanged ->
+    val container = containerEvent.container
+    val changeType = containerEvent.changeType
+    if (changeType != null && (changeType.addedItem != null || changeType.removedItem != null) && isControlledContainer(container)) {
 
       lock.withLock {
-        addForProcessing(type.addedItem, false)
-        addForProcessing(type.removedItem, true)
+        addForProcessing(changeType.addedItem, false)
+        addForProcessing(changeType.removedItem, true)
       }
     }
   }

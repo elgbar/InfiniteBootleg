@@ -12,7 +12,7 @@ import no.elg.infiniteBootleg.core.world.magic.Description
  * @property maxStock The maximum charge of this item
  * @property stock The current charge of this item, **not included in the equals method**
  */
-data class ToolItemImpl<DATA : ToolData>(
+value class ToolItemImpl<DATA : ToolData>(
   override val element: Tool<DATA>,
   override val maxStock: UInt = Item.DEFAULT_MAX_STOCK,
   override val stock: UInt = Item.DEFAULT_MAX_STOCK,
@@ -34,11 +34,10 @@ data class ToolItemImpl<DATA : ToolData>(
    */
   override fun remove(usages: UInt): ToolItem<DATA>? {
     if (willBeDepleted(usages)) return null
-    return copy(stock = stock - usages)
+    return ToolItemImpl(element, maxStock, stock - usages, data)
   }
 
   override fun equals(other: Any?): Boolean {
-    if (this === other) return true
     if (other !is ToolItem<*>) return false
 
     if (element != other.element) return false

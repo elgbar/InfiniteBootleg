@@ -8,7 +8,7 @@ typealias ChunkTextureChangeRejectionReason = Int
 /**
  * Chunk texture will not be updated
  */
-data class ChunkTextureChangeRejectedEvent(override val chunkLoc: ChunkCompactLoc, val rejectReason: ChunkTextureChangeRejectionReason) :
+value class ChunkTextureChangeRejectedEvent(override val chunkLoc: ChunkCompactLoc, val rejectReason: ChunkTextureChangeRejectionReason) :
   ChunkPositionEvent,
   ReasonedEvent {
 

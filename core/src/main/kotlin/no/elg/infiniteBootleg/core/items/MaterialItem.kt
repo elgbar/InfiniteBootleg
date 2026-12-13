@@ -9,7 +9,7 @@ import no.elg.infiniteBootleg.core.world.Material
  * @property maxStock The maximum charge of this item
  * @property stock The current charge of this item, **not included in the equals method**
  */
-data class MaterialItem(override val element: Material, override val maxStock: UInt = Item.DEFAULT_MAX_STOCK, override val stock: UInt = Item.DEFAULT_MAX_STOCK) : Item {
+value class MaterialItem(override val element: Material, override val maxStock: UInt = Item.DEFAULT_MAX_STOCK, override val stock: UInt = Item.DEFAULT_MAX_STOCK) : Item {
 
   /**
    * Change the charge of this item by [usages] amount
@@ -18,11 +18,10 @@ data class MaterialItem(override val element: Material, override val maxStock: U
    */
   override fun remove(usages: UInt): MaterialItem? {
     if (willBeDepleted(usages)) return null
-    return copy(stock = stock - usages)
+    return MaterialItem(element, maxStock, stock = stock - usages)
   }
 
   override fun equals(other: Any?): Boolean {
-    if (this === other) return true
     if (other !is MaterialItem) return false
 
     if (element != other.element) return false

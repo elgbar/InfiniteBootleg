@@ -38,7 +38,7 @@ fun FastNoiseLite.getNoisePositive(x: Number, y: Number, z: Number, amplitude: D
   return randomNumber * amplitude
 }
 
-data class NoiseGenerator(val generator: FastNoiseLite, val amplitude: Double, val offset: Double) {
+value class NoiseGenerator(val generator: FastNoiseLite, val amplitude: Double, val offset: Double) {
   fun getNoise(seed: Int, x: Number, y: Number = 0): Double {
     generator.setSeed(seed)
     return generator.getNoise(x, y, amplitude) + offset

@@ -36,7 +36,7 @@ class ServerClientWorldContainerManager(val world: ServerClientWorld) : WorldCon
     }
 
   fun updateContainerFromServer(ownedContainer: OwnedContainer) {
-    val (owner, _) = ownedContainer
+    val owner = ownedContainer.owner
     ownerToContainerCache.getIfPresent(owner)?.complete(ownedContainer) ?: run {
       logger.debug { "Failed to find a container for $owner" }
     }

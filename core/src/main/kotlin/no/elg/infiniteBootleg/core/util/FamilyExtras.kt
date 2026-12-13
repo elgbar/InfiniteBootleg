@@ -28,7 +28,7 @@ object FamilyExtras {
   val excludeBitsProperty: KProperty1<Family, Bits> = declaredMembers.first { it.name == "exclude" } as KProperty1<Family, Bits>
 }
 
-data class FamilyComponents(val all: Set<Class<out Component>>, val one: Set<Class<out Component>>, val exclude: Set<Class<out Component>>) {
+value class FamilyComponents(val all: Set<Class<out Component>>, val one: Set<Class<out Component>>, val exclude: Set<Class<out Component>>) {
 
   @IgnorableReturnValue
   fun buildString(sb: StringBuilder): StringBuilder {

@@ -28,7 +28,7 @@ sealed interface ContainerOwner {
    */
   fun isValid(world: World): Boolean
 
-  data class EntityOwner(val entityId: String) : ContainerOwner {
+  value class EntityOwner(val entityId: String) : ContainerOwner {
     override fun toInterfaceId() = "{entity=$entityId}"
 
     /**
@@ -39,7 +39,7 @@ sealed interface ContainerOwner {
     override fun isValid(world: World): Boolean = world.getEntity(entityId) != null
   }
 
-  data class BlockOwner(val loc: WorldCompactLoc) : ContainerOwner {
+  value class BlockOwner(val loc: WorldCompactLoc) : ContainerOwner {
     override fun toInterfaceId() = "{loc=${stringifyCompactLoc(loc)}}"
 
     /**

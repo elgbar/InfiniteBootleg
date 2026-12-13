@@ -33,11 +33,11 @@ sealed interface ItemChangeType {
   }
 }
 
-data class ItemAddedChangeType(override val addedItem: Item) : ItemChangeType {
+value class ItemAddedChangeType(override val addedItem: Item) : ItemChangeType {
   override val removedItem: Item? get() = null
 }
 
-data class ItemRemovedChangeType(override val removedItem: Item) : ItemChangeType {
+value class ItemRemovedChangeType(override val removedItem: Item) : ItemChangeType {
   override val addedItem: Item? get() = null
 }
 
@@ -46,7 +46,7 @@ data class ItemRemovedChangeType(override val removedItem: Item) : ItemChangeTyp
  *
  * Note that if the [Item.maxStock] changes this will be considered a [ItemChangedChangeType]
  */
-data class ItemChangedChangeType(override val removedItem: Item, override val addedItem: Item) : ItemChangeType {
+value class ItemChangedChangeType(override val removedItem: Item, override val addedItem: Item) : ItemChangeType {
   init {
     require(removedItem != addedItem) { "Old and new items does not differ, use ItemStockChangeType" }
   }

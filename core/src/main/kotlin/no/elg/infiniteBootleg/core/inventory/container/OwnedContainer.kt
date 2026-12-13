@@ -8,7 +8,7 @@ import no.elg.infiniteBootleg.core.world.ecs.api.ProtoConverter
 import no.elg.infiniteBootleg.protobuf.ProtoWorld
 import no.elg.infiniteBootleg.protobuf.ownedContainer
 
-data class OwnedContainer(val owner: ContainerOwner, val container: Container) {
+value class OwnedContainer(val owner: ContainerOwner, val container: Container) {
 
   companion object : ProtoConverter<OwnedContainer, ProtoWorld.OwnedContainer> {
     override fun ProtoWorld.OwnedContainer.fromProto(): OwnedContainer =

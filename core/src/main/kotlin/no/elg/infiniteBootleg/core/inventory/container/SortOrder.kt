@@ -9,7 +9,7 @@ import java.util.Arrays
  *
  * @author kheba
  */
-data class SortOrder(private val reverse: Boolean, val sorter: Comparator<Item?>) {
+value class SortOrder(private val reverse: Boolean, val sorter: Comparator<Item?>) {
 
   /**
    * Sort the array with the given settings

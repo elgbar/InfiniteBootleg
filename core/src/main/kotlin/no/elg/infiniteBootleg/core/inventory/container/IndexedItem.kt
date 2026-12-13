@@ -7,4 +7,4 @@ import no.elg.infiniteBootleg.core.items.Item
  *
  * @author kheba
  */
-data class IndexedItem(val index: Int, val content: Item?)
+value class IndexedItem(val index: Int, val content: Item?)

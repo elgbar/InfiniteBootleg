@@ -4,7 +4,7 @@ import no.elg.infiniteBootleg.core.events.api.ReasonedEvent
 import no.elg.infiniteBootleg.core.util.ChunkCompactLoc
 import no.elg.infiniteBootleg.core.util.stringifyCompactLoc
 
-data class ChunkAddedToChunkRendererEvent(override val chunkLoc: ChunkCompactLoc, val prioritized: Boolean) :
+value class ChunkAddedToChunkRendererEvent(override val chunkLoc: ChunkCompactLoc, val prioritized: Boolean) :
   ChunkPositionEvent,
   ReasonedEvent {
 
