@@ -108,8 +108,6 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
 
   private var disposed: Boolean = false
 
-  private val chunkListeners by lazy { ChunkListeners(this) }
-
   @Volatile
   var recalculateLightJob: Job? = null
 
@@ -462,7 +460,6 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
     EventManager.dispatchEvent(ChunkUnloadedEvent(this))
     disposed = true
     chunkBody.dispose()
-    chunkListeners.dispose()
     for (blockArr in blocks) {
       for (block in blockArr) {
         block?.dispose()
@@ -491,7 +488,7 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
     }
     dirty()
     chunkBody.update()
-    chunkListeners.registerListeners()
+    world.chunkListeners.registerListenersIfNeeded()
   }
 
   /**

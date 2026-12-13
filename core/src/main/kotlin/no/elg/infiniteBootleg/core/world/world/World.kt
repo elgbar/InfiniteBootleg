@@ -87,6 +87,7 @@ import no.elg.infiniteBootleg.core.world.chunks.Chunk.Companion.invalid
 import no.elg.infiniteBootleg.core.world.chunks.Chunk.Companion.valid
 import no.elg.infiniteBootleg.core.world.chunks.ChunkColumn
 import no.elg.infiniteBootleg.core.world.chunks.ChunkColumnsManager
+import no.elg.infiniteBootleg.core.world.chunks.ChunkListeners
 import no.elg.infiniteBootleg.core.world.ecs.ThreadSafeEngine
 import no.elg.infiniteBootleg.core.world.ecs.ThreadSafeEntitySet
 import no.elg.infiniteBootleg.core.world.ecs.basicRequiredEntityFamily
@@ -268,6 +269,9 @@ abstract class World(
   val box2dCoroutineDispatcher: CoroutineDispatcher get() = metadata.box2dCoroutineDispatcher
 
   val hasDisposeBegun: Boolean get() = metadata.worldDisposeState > 0
+
+  /** Reacts to events on behalf of the chunks of this world */
+  internal val chunkListeners = ChunkListeners(this)
   val isValid: Boolean get() = metadata.worldDisposeState == 0 && isLoaded
   final override val isDisposed: Boolean
     get() = metadata.worldDisposeState > 1
@@ -1427,6 +1431,7 @@ abstract class World(
       }
       metadata.dispose()
       VoidPointerManager.globalVPM.clear(checkMemLeak = false)
+      chunkListeners.dispose()
       EventManager.clear()
       // Some of these (e.g., engine) must be done from the physics thread
       engine.dispose()
