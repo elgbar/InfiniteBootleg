@@ -35,13 +35,7 @@ class BlockLight(val chunk: Chunk, val localX: LocalCoord, val localY: LocalCoor
     private set
 
   /**
-   * Brightness, in the range `0f..1f`, of each sub-cells.
-   *
-   * ## Layout
-   *
-   * The array is a 2D array with the size of [LIGHT_RESOLUTION] x [LIGHT_RESOLUTION], stored in row-major order.
-   *
-   * Do not modify
+   * Brightness, in the range `0f..1f`, of each sub-cell
    */
   @field:Volatile
   var lightMap: LightMap = NO_LIGHTS_LIGHT_MAP
@@ -161,10 +155,10 @@ class BlockLight(val chunk: Chunk, val localX: LocalCoord, val localY: LocalCoor
      */
     const val FULL_BRIGHTNESS: Brightness = 1f
 
+    /**
+     * How many sub-cells each block is split into along each axis. Fixed to 2, as [LightMap] holds exactly 2x2 [CellLight]s
+     */
     const val LIGHT_RESOLUTION = 2
-    const val LIGHT_RESOLUTION_SQUARE = LIGHT_RESOLUTION * LIGHT_RESOLUTION
-
-    inline fun lightMapIndex(dx: Int, dy: Int): Int = dx * LIGHT_RESOLUTION + dy
 
     fun centerOfSubcell(subcellCoordinate: Int): Double = ((1.0 / LIGHT_RESOLUTION) + subcellCoordinate.toDouble()) / LIGHT_RESOLUTION
   }

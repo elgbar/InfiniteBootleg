@@ -17,7 +17,6 @@ import no.elg.infiniteBootleg.core.util.fastIntFormat
 import no.elg.infiniteBootleg.core.util.toComponentsString
 import no.elg.infiniteBootleg.core.util.worldToChunk
 import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.materialOrAir
-import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.lightMapIndex
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
 import no.elg.infiniteBootleg.core.world.chunks.ChunkColumn.Companion.FeatureFlag
 import no.elg.infiniteBootleg.core.world.chunks.TexturedChunk
@@ -58,21 +57,20 @@ object DebugText {
 
     val isLit = blockLight?.isLit ?: "maybe"
     val skylight = blockLight?.isSkylight ?: "maybe"
-    val usingSkyArr = blockLight?.lightMap === SKYLIGHT_LIGHT_MAP
-    val usingNoLigArr = blockLight?.lightMap === NO_LIGHTS_LIGHT_MAP
+    val usingSkyArr = blockLight?.lightMap == SKYLIGHT_LIGHT_MAP
+    val usingNoLigArr = blockLight?.lightMap == NO_LIGHTS_LIGHT_MAP
     val avg = blockLight?.averageBrightness ?: Float.NaN
-    blockLight?.lightMap?.apply {
-      val lightMapIndex = lightMapIndex(rawX, rawY)
-      cellColor.r = r[lightMapIndex]
-      cellColor.g = g[lightMapIndex]
-      cellColor.b = b[lightMapIndex]
+    blockLight?.lightMap?.get(rawX, rawY)?.also { cellLight ->
+      cellColor.r = cellLight.r
+      cellColor.g = cellLight.g
+      cellColor.b = cellLight.b
     }
     val lightSourcesInChunk = chunk?.lightSources?.size ?: -1
 
     // The same light calculated by the on-demand query, should match the legacy block light above
     val queryLightMap = world.lightQuery.sample(mouseBlockX, mouseBlockY)
-    val queryLightMapIndex = lightMapIndex(rawX, rawY)
-    queryCellColor.set(queryLightMap.r[queryLightMapIndex], queryLightMap.g[queryLightMapIndex], queryLightMap.b[queryLightMapIndex], 1f)
+    val queryCellLight = queryLightMap[rawX, rawY]
+    queryCellColor.set(queryCellLight.r, queryCellLight.g, queryCellLight.b, 1f)
     val queryAvg = queryLightMap.averageBrightness()
 
     val format =

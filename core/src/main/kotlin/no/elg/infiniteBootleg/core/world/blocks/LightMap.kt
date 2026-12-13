@@ -1,103 +1,42 @@
 package no.elg.infiniteBootleg.core.world.blocks
 
-import com.badlogic.gdx.graphics.Color
-import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.COMPLETE_DARKNESS
-import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.FULL_BRIGHTNESS
-import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.LIGHT_RESOLUTION_SQUARE
+import no.elg.infiniteBootleg.core.Settings
 
-data class LightMap(
-  /** red channel */
-  val r: BrightnessArray = fullyDark(),
-  /** green channel */
-  val g: BrightnessArray = fullyDark(),
-  /** blue channel */
-  val b: BrightnessArray = fullyDark(),
-  /** intensity channel - distance to closest light source (alpha?) */
-  val i: BrightnessArray = fullyDark()
-) {
+/**
+ * The light of a block, split into [BlockLight.LIGHT_RESOLUTION] x [BlockLight.LIGHT_RESOLUTION] (i.e., 2x2) sub-cells.
+ *
+ * The sub-cell `x0y0` is the bottom left quarter of the block, `x1y1` the top right.
+ */
+value class LightMap(val x0y0: CellLight, val x0y1: CellLight, val x1y0: CellLight, val x1y1: CellLight) {
 
-  fun averageBrightness() = maxOf(r.sum() / LIGHT_RESOLUTION_SQUARE, g.sum() / LIGHT_RESOLUTION_SQUARE, b.sum() / LIGHT_RESOLUTION_SQUARE).coerceIn(0f, 1f)
-
-  fun updateColor(lightMapIndex: Int, intensity: Float, tint: Color) {
-    val rIntensity = intensity * tint.r
-    val gIntensity = intensity * tint.g
-    val bIntensity = intensity * tint.b
-
-    i[lightMapIndex] += intensity
-    r[lightMapIndex] += rIntensity
-    g[lightMapIndex] += gIntensity
-    b[lightMapIndex] += bIntensity
-  }
-
-  inline fun reinhard(inp: Float, lumen: Float = 1f): Float = inp / (lumen + inp)
-  fun lerp(a: Float, b: Float, t: Float): Float = a + t * (b - a)
-
-  fun reinhardJodie(v: Float, l: Float): Float {
-    val tv = reinhard(v)
-    return lerp(v / (1f + l), tv, tv)
-  }
-
-  fun luminance(rHDR: Float, gHDR: Float, bHDR: Float) = rHDR * 0.2126f + gHDR * 0.7152f + bHDR * 0.0722f
-
-  fun calculateReinhardToneMapping() {
-    for (lightMapIndex in 0 until LIGHT_RESOLUTION_SQUARE) {
-      val rHDR = r[lightMapIndex]
-      val gHDR = g[lightMapIndex]
-      val bHDR = b[lightMapIndex]
-
-      r[lightMapIndex] = reinhard(rHDR)
-      g[lightMapIndex] = reinhard(gHDR)
-      b[lightMapIndex] = reinhard(bHDR)
+  /**
+   * @param subcellX `0` for the left half of the block, `1` for the right half
+   * @param subcellY `0` for the bottom half of the block, `1` for the top half
+   */
+  operator fun get(subcellX: Int, subcellY: Int): CellLight =
+    if (subcellX == 0) {
+      if (subcellY == 0) x0y0 else x0y1
+    } else {
+      if (subcellY == 0) x1y0 else x1y1
     }
-  }
 
-  fun calculateReinhardJodieToneMapping() {
-    for (lightMapIndex in 0 until LIGHT_RESOLUTION_SQUARE) {
-      val rHDR = r[lightMapIndex]
-      val gHDR = g[lightMapIndex]
-      val bHDR = b[lightMapIndex]
+  operator fun plus(other: LightMap): LightMap = LightMap(x0y0 + other.x0y0, x0y1 + other.x0y1, x1y0 + other.x1y0, x1y1 + other.x1y1)
 
-      val l = i[lightMapIndex]
+  /**
+   * @return The brightest color channel averaged over all sub-cells, in `0f..1f`
+   */
+  fun averageBrightness(): Brightness =
+    maxOf(
+      (x0y0.r + x0y1.r + x1y0.r + x1y1.r) / SUBCELLS,
+      (x0y0.g + x0y1.g + x1y0.g + x1y1.g) / SUBCELLS,
+      (x0y0.b + x0y1.b + x1y0.b + x1y1.b) / SUBCELLS
+    ).coerceIn(0f, 1f)
 
-      r[lightMapIndex] = reinhardJodie(rHDR, l)
-      g[lightMapIndex] = reinhardJodie(gHDR, l)
-      b[lightMapIndex] = reinhardJodie(bHDR, l)
-    }
-  }
-
-  fun calculateReinhardJodieToneMappingLuminanceByColor() {
-    for (lightMapIndex in 0 until LIGHT_RESOLUTION_SQUARE) {
-      val rHDR = r[lightMapIndex]
-      val gHDR = g[lightMapIndex]
-      val bHDR = b[lightMapIndex]
-
-      val l = luminance(rHDR, gHDR, bHDR)
-
-      r[lightMapIndex] = reinhardJodie(rHDR, l)
-      g[lightMapIndex] = reinhardJodie(gHDR, l)
-      b[lightMapIndex] = reinhardJodie(bHDR, l)
-    }
-  }
-
-  override fun equals(other: Any?): Boolean {
-    if (this === other) return true
-    if (other !is LightMap) return false
-
-    if (!r.contentEquals(other.r)) return false
-    if (!g.contentEquals(other.g)) return false
-    if (!b.contentEquals(other.b)) return false
-    if (!i.contentEquals(other.i)) return false
-
-    return true
-  }
-
-  override fun hashCode(): Int {
-    var result = r.contentHashCode()
-    result = 31 * result + g.contentHashCode()
-    result = 31 * result + b.contentHashCode()
-    result = 31 * result + i.contentHashCode()
-    return result
-  }
+  /**
+   * @return This light mapped into `0f..1f` with the given tone mapping
+   */
+  fun toneMapped(toneMapping: Settings.LightToneMapping): LightMap =
+    LightMap(x0y0.toneMapped(toneMapping), x0y1.toneMapped(toneMapping), x1y0.toneMapped(toneMapping), x1y1.toneMapped(toneMapping))
 
   companion object {
 
@@ -107,14 +46,10 @@ data class LightMap(
      * The range is from [BlockLight.Companion.COMPLETE_DARKNESS] to [BlockLight.Companion.FULL_BRIGHTNESS]
      */
     typealias Brightness = Float
-    typealias BrightnessArray = FloatArray
 
-    value class Cellbrightness(val b11: Brightness, val b12: Brightness, val b21: Brightness, val b22: Brightness)
+    private const val SUBCELLS = 4f
 
-    fun fullyDark() = BrightnessArray(LIGHT_RESOLUTION_SQUARE) { COMPLETE_DARKNESS }
-    fun fullyBright() = BrightnessArray(LIGHT_RESOLUTION_SQUARE) { FULL_BRIGHTNESS }
-
-    val SKYLIGHT_LIGHT_MAP: LightMap = LightMap(fullyBright(), fullyBright(), fullyBright(), fullyBright())
-    val NO_LIGHTS_LIGHT_MAP: LightMap = LightMap()
+    val SKYLIGHT_LIGHT_MAP: LightMap = LightMap(CellLight.FULLY_LIT, CellLight.FULLY_LIT, CellLight.FULLY_LIT, CellLight.FULLY_LIT)
+    val NO_LIGHTS_LIGHT_MAP: LightMap = LightMap(CellLight.DARK, CellLight.DARK, CellLight.DARK, CellLight.DARK)
   }
 }

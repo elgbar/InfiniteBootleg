@@ -25,7 +25,6 @@ import no.elg.infiniteBootleg.core.world.Staff
 import no.elg.infiniteBootleg.core.world.blocks.Block
 import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.HALF_BLOCK_TEXTURE_SIZE_F
 import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.LIGHT_RESOLUTION
-import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.lightMapIndex
 import no.elg.infiniteBootleg.core.world.box2d.degrees
 import no.elg.infiniteBootleg.core.world.box2d.extensions.position
 import no.elg.infiniteBootleg.core.world.box2d.extensions.rotation
@@ -112,11 +111,10 @@ class EntityRenderer(private val worldRender: ClientWorldRender) : Renderer {
           if (blockLight.isSkylight) {
             batch.color = Color.WHITE
           } else if (blockLight.isLit) {
-            val v = blockLight.lightMap
             entityLightDebugXSubCell = calcLightSubCell(centerPos.x)
             entityLightDebugYSubCell = calcLightSubCell(centerPos.y)
-            val lightIndex = lightMapIndex(entityLightDebugXSubCell, entityLightDebugYSubCell)
-            batch.setColor(v.r[lightIndex], v.g[lightIndex], v.b[lightIndex], 1f)
+            val cellLight = blockLight.lightMap[entityLightDebugXSubCell, entityLightDebugYSubCell]
+            batch.setColor(cellLight.r, cellLight.g, cellLight.b, 1f)
           } else {
             batch.color = Color.BLACK
           }

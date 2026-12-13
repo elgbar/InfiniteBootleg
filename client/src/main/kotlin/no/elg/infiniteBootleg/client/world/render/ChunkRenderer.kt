@@ -26,7 +26,6 @@ import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.materialOrAir
 import no.elg.infiniteBootleg.core.world.blocks.BlockLight
 import no.elg.infiniteBootleg.core.world.blocks.BlockShape
 import no.elg.infiniteBootleg.core.world.blocks.LightMap
-import no.elg.infiniteBootleg.core.world.blocks.LightMap.Companion.Brightness
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
 import no.elg.infiniteBootleg.core.world.chunks.ChunkColumn
 import no.elg.infiniteBootleg.core.world.chunks.TexturedChunk
@@ -271,11 +270,8 @@ class ChunkRenderer(world: World) : Disposable {
           continue
         }
         val region = regions[rx]
-        val lightMapIndex = BlockLight.lightMapIndex(rx, ry)
-        val brightnessR: Brightness = lights.r[lightMapIndex]
-        val brightnessG: Brightness = lights.g[lightMapIndex]
-        val brightnessB: Brightness = lights.b[lightMapIndex]
-        batch.withColor(brightnessR, brightnessG, brightnessB, 1f, tmpColor) {
+        val cellLight = lights[rx, ry]
+        batch.withColor(cellLight.r, cellLight.g, cellLight.b, 1f, tmpColor) {
           if (rotation == NO_ROTATION || !textureRegion.rotationAllowed) {
             batch.draw(
               region,

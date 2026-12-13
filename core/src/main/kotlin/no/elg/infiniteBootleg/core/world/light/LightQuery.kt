@@ -41,10 +41,9 @@ value class LightQuery(val world: World) {
     val calculator = LightCalculator(world)
     var lightMap: LightMap? = null
     forEachSource(worldX, worldY) { source ->
-      val actualLightMap = lightMap ?: LightMap().also { lightMap = it }
-      calculator.accumulate(source.worldX, source.worldY, source.material, worldX, worldY, actualLightMap)
+      lightMap = calculator.accumulate(source.worldX, source.worldY, source.material, worldX, worldY, lightMap ?: NO_LIGHTS_LIGHT_MAP)
     }
-    return lightMap?.also(calculator::finish) ?: NO_LIGHTS_LIGHT_MAP
+    return lightMap?.let(calculator::finish) ?: NO_LIGHTS_LIGHT_MAP
   }
 
   /**

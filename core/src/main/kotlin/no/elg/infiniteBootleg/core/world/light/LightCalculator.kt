@@ -7,7 +7,7 @@ import no.elg.infiniteBootleg.core.util.distCubed
 import no.elg.infiniteBootleg.core.world.Material
 import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.LIGHT_RESOLUTION
 import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.centerOfSubcell
-import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.lightMapIndex
+import no.elg.infiniteBootleg.core.world.blocks.CellLight
 import no.elg.infiniteBootleg.core.world.blocks.LightMap
 import no.elg.infiniteBootleg.core.world.world.World
 import kotlin.math.abs
@@ -19,7 +19,7 @@ private const val LIGHT_CELL_SIZE = 1.0 / LIGHT_RESOLUTION
 /**
  * Calculates the light a single block receives from light sources, on the CPU.
  *
- * Usage: call [accumulate] once per light source shining on the target block, then [finish] once.
+ * Usage: start with [LightMap.Companion.NO_LIGHTS_LIGHT_MAP], [accumulate] once per light source shining on the target block, then [finish] once.
  */
 value class LightCalculator(val world: World) {
 
@@ -27,7 +27,8 @@ value class LightCalculator(val world: World) {
    * Add the light from the source block at ([srcWorldX], [srcWorldY]) to each sub-cell of the target block at ([targetWorldX], [targetWorldY])
    *
    * @param srcMaterial The material of the light source. A material that does not [emit light][Material.lightColor] is treated as white skylight
-   * @param out The (untone-mapped) light map to add the light to
+   * @param current The (untone-mapped) light the target block has received so far
+   * @return [current] plus the light from the source
    */
   fun accumulate(
     srcWorldX: WorldCoord,
@@ -35,8 +36,8 @@ value class LightCalculator(val world: World) {
     srcMaterial: Material,
     targetWorldX: WorldCoord,
     targetWorldY: WorldCoord,
-    out: LightMap
-  ) {
+    current: LightMap
+  ): LightMap {
     val nx = srcWorldX + 0.5
     val ny = srcWorldY + 0.5
     // If null but we still got here, then the block is a skylight and thus should be white
@@ -44,38 +45,47 @@ value class LightCalculator(val world: World) {
     val brightnessCompensation = LightModel.colorCompensation(tint)
     val maxDistance = LightModel.maxDistance(srcMaterial)
 
-    for (dx in 0 until LIGHT_RESOLUTION) {
-      for (dy in 0 until LIGHT_RESOLUTION) {
-        val cellX = targetWorldX + centerOfSubcell(dx)
-        val cellY = targetWorldY + centerOfSubcell(dy)
+    val left = targetWorldX + centerOfSubcell(0)
+    val right = targetWorldX + centerOfSubcell(1)
+    val bottom = targetWorldY + centerOfSubcell(0)
+    val top = targetWorldY + centerOfSubcell(1)
+    return LightMap(
+      current.x0y0 + cellLight(nx, ny, left, bottom, tint, brightnessCompensation, maxDistance),
+      current.x0y1 + cellLight(nx, ny, left, top, tint, brightnessCompensation, maxDistance),
+      current.x1y0 + cellLight(nx, ny, right, bottom, tint, brightnessCompensation, maxDistance),
+      current.x1y1 + cellLight(nx, ny, right, top, tint, brightnessCompensation, maxDistance)
+    )
+  }
 
-        // Compute ray attenuation per subcell, stepping at subcell resolution
-        val attenuation = if (Settings.lightOcclusion) {
-          rayAttenuation(nx, ny, cellX, cellY)
-        } else {
-          1.0f
-        }
-        if (attenuation <= 0f) continue
-
-        val distSq = distCubed(cellX, cellY, nx, ny)
-        val intensity = LightModel.intensity(distSq, maxDistance)
-
-        out.updateColor(lightMapIndex(dx, dy), (intensity * Settings.lightIntensityMultiplier * brightnessCompensation * attenuation).toFloat(), tint)
-      }
+  /**
+   * @return The light from the source at ([srcX], [srcY]) reaching the sub-cell centered at ([cellX], [cellY])
+   */
+  private fun cellLight(
+    srcX: Double,
+    srcY: Double,
+    cellX: Double,
+    cellY: Double,
+    tint: Color,
+    brightnessCompensation: Float,
+    maxDistance: Float
+  ): CellLight {
+    // Compute ray attenuation per subcell, stepping at subcell resolution
+    val attenuation = if (Settings.lightOcclusion) {
+      rayAttenuation(srcX, srcY, cellX, cellY)
+    } else {
+      1.0f
     }
+    if (attenuation <= 0f) return CellLight.DARK
+
+    val distSq = distCubed(cellX, cellY, srcX, srcY)
+    val intensity = (LightModel.intensity(distSq, maxDistance) * Settings.lightIntensityMultiplier * brightnessCompensation * attenuation).toFloat()
+    return CellLight(intensity * tint.r, intensity * tint.g, intensity * tint.b, intensity)
   }
 
   /**
    * Apply tone mapping, using [Settings.lightToneMapping], after all light sources have been [accumulated][accumulate]
    */
-  fun finish(out: LightMap) {
-    when (Settings.lightToneMapping) {
-      Settings.LightToneMapping.REINHARD -> out.calculateReinhardToneMapping()
-      Settings.LightToneMapping.REINHARD_JODIE_LUMINANCE_BY_INTENSITY -> out.calculateReinhardJodieToneMapping()
-      Settings.LightToneMapping.REINHARD_JODIE_LUMINANCE_BY_COLOR -> out.calculateReinhardJodieToneMappingLuminanceByColor()
-      Settings.LightToneMapping.CLAMP -> Unit
-    }
-  }
+  fun finish(current: LightMap): LightMap = current.toneMapped(Settings.lightToneMapping)
 
   /**
    * Compute light attenuation along the ray from source to destination using DDA at subcell resolution.
