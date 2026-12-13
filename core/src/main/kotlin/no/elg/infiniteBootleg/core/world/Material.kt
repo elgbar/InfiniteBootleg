@@ -189,7 +189,7 @@ sealed interface Material : ContainerElement {
     override val blocksLight get() = false
     override val lightColor: Color = Color.valueOf("#FFE4CE") // 5000k ish
     override val category: MaterialCategory get() = CRAFTED
-    override val lightRelativeBrightness: Float get() = 1f
+    override val lightRelativeBrightness: Float get() = 0.9f
     override val createNew = { world: World, worldX: WorldCoord, worldY: WorldCoord, material: Material ->
       world.engine.createGravityAffectedBlockEntity(world, worldX, worldY, material)
     }
