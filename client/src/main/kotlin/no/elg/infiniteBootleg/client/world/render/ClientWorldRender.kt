@@ -33,6 +33,7 @@ import no.elg.infiniteBootleg.client.world.render.debug.LightAccumulationDebugRe
 import no.elg.infiniteBootleg.client.world.render.debug.LightOpacityDebugRenderer
 import no.elg.infiniteBootleg.client.world.render.debug.TopBlockChangeRenderer
 import no.elg.infiniteBootleg.client.world.render.debug.TopBlockChunkColumnRenderer
+import no.elg.infiniteBootleg.client.world.render.light.GpuLightCompositeRenderer
 import no.elg.infiniteBootleg.client.world.render.light.GpuLightTextureUpdater
 import no.elg.infiniteBootleg.client.world.render.light.OpacityTexture
 import no.elg.infiniteBootleg.client.world.world.ClientWorld
@@ -67,6 +68,8 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
     CachedChunkRenderer(this),
     HoveringBlockRenderer(this),
     EntityRenderer(this),
+    // Lights everything above, so it must come after the renderers it lights and before the debug renderers
+    GpuLightCompositeRenderer(this),
     // debug renderers goes after/above normal renderers
     InvisibleBlockRenderer(this),
     TopBlockChunkColumnRenderer(this),
