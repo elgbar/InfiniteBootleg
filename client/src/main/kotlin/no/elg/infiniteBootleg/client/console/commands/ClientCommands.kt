@@ -444,7 +444,9 @@ class ClientCommands : CommonCommands() {
       "Debug rendering of the raw GPU light is now ${Settings.debugGpuLightAccumulation.toAbled()}"
     }
     if (Settings.debugGpuLightAccumulation) {
-      logger.info { "Black is no light, light above 1 is clipped to white. Only visible with the GPU light renderer (see the lightRenderer command)" }
+      logger.info {
+        "Black is no light, light above 1 is clipped to white. Open sky is skipped (black), the composite lights it fully. Only visible with the GPU light renderer (see the lightRenderer command)"
+      }
     }
   }
 

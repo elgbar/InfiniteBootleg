@@ -105,6 +105,9 @@ float rayAttenuation(vec2 src, vec2 dst) {
 
 void main() {
   vec2 cell = gl_FragCoord.xy / LIGHT_RESOLUTION; // centre of this subcell, region block units
+  // Open sky is always fully lit by the composite (like SKYLIGHT_LIGHT_MAP on the CPU), so do not spend a ray on it.
+  // ivec2(cell) is the block of this subcell, as cell is never negative
+  if (texelFetch(u_opacity, ivec2(cell), 0).g > 0.5) discard;
   vec2 d = cell - v_lightPos;
   float falloff = intensity(dot(d, d), v_maxDistance);
   if (falloff <= 0.0) discard;
