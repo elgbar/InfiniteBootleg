@@ -7,12 +7,19 @@ import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.glutils.FloatTextureData
 import com.badlogic.gdx.utils.Disposable
 import ktx.assets.dispose
+import no.elg.infiniteBootleg.core.events.BlockChangedEvent
+import no.elg.infiniteBootleg.core.events.ChunkColumnUpdatedEvent
+import no.elg.infiniteBootleg.core.events.api.EventManager
+import no.elg.infiniteBootleg.core.events.api.RegisteredEventListener
+import no.elg.infiniteBootleg.core.util.WorldCoord
 import no.elg.infiniteBootleg.core.util.chunkToWorld
 import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.materialOrAir
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
 import no.elg.infiniteBootleg.core.world.chunks.ChunkColumn.Companion.FeatureFlag.BLOCKS_LIGHT_FLAG
+import no.elg.infiniteBootleg.core.world.chunks.ChunkColumn.Companion.FeatureFlag.isBlocksLightFlag
 import no.elg.infiniteBootleg.core.world.render.ChunksInViewSnapshot
 import no.elg.infiniteBootleg.core.world.world.World
+import java.util.concurrent.atomic.AtomicBoolean
 
 class OpacityTexture : Disposable {
   var texture: Texture? = null
@@ -24,7 +31,41 @@ class OpacityTexture : Disposable {
     private set
   private lateinit var data: FloatTextureData
 
+  /** The chunk in each slot of the region at the last rebuild, `null` when it was not loaded. Chunk x major, the same order as the loops in [update] */
+  private var slotChunks: Array<Chunk?> = emptyArray()
+
+  /** Set from any thread when the opacity of a block or the sky of a column changed, so the next [update] rebuilds the texture */
+  private val worldChanged = AtomicBoolean(true)
+
+  /**
+   * Registered on the first [update], not when created: disposing the previous world clears every listener, and that can happen after this was created.
+   * Kept as a field, the EventManager only holds weak references to its listeners
+   */
+  private var listeners: List<RegisteredEventListener>? = null
+
+  private fun registerListeners(): List<RegisteredEventListener> =
+    listOf(
+      EventManager.registerListener { e: BlockChangedEvent ->
+        // Placing a torch in the air changes no opacity, only the light sources, which the light pass gathers every frame anyway
+        if (e.oldBlock.materialOrAir().lightOpacity != e.newBlock.materialOrAir().lightOpacity) {
+          worldChanged.set(true)
+        }
+      },
+      EventManager.registerListener { e: ChunkColumnUpdatedEvent ->
+        if (e.flag.isBlocksLightFlag()) {
+          worldChanged.set(true)
+        }
+      }
+    )
+
+  /**
+   * Make the texture describe [chunksInView]. Rebuilding reads every block in the region, which is slow when zoomed out,
+   * so it is only done when the region, the chunks loaded in it, or the opacity or sky of a block changed since the last rebuild
+   */
   fun update(world: World, chunksInView: ChunksInViewSnapshot) {
+    if (listeners == null) {
+      listeners = registerListeners()
+    }
     val width = chunksInView.horizontalLength * Chunk.CHUNK_SIZE
     val height = chunksInView.verticalLength * Chunk.CHUNK_SIZE
     val lastTexture = texture
@@ -44,15 +85,21 @@ class OpacityTexture : Disposable {
     } else {
       lastTexture
     }
+    val regionChanged = activeTexture !== lastTexture || chunksInView != this.chunksInView
+    // Clear the flag before reading the world, so a change made while rebuilding is seen by the next update
+    val blocksChanged = worldChanged.getAndSet(false)
+    val chunksChanged = updateSlotChunks(world, chunksInView, regionChanged)
+    if (!regionChanged && !blocksChanged && !chunksChanged) return
     this.chunksInView = chunksInView
 
     val buffer = data.buffer
     val originX = chunksInView.horizontalStart.chunkToWorld()
     val originY = chunksInView.verticalStart.chunkToWorld()
+    var slot = 0
     for (chunkX in chunksInView.horizontalStart until chunksInView.horizontalEnd) {
       val chunkColumn = world.getChunkColumn(chunkX)
       for (chunkY in chunksInView.verticalStart until chunksInView.verticalEnd) {
-        val chunk = world.getChunk(chunkX, chunkY, false)?.takeIf { it.isValid }
+        val chunk = slotChunks[slot++]
 
         for (localX in 0 until Chunk.CHUNK_SIZE) {
           val topY = chunkColumn.topBlockHeight(localX, BLOCKS_LIGHT_FLAG)
@@ -75,7 +122,48 @@ class OpacityTexture : Disposable {
     Gdx.gl.glTexSubImage2D(GL20.GL_TEXTURE_2D, 0, 0, 0, width, height, GL30.GL_RG, GL20.GL_FLOAT, buffer)
   }
 
+  /**
+   * Look up which chunk is loaded in every slot of the region. No event is needed for chunks loading or unloading:
+   * a chunk is only valid once it has finished loading, and stops being valid when it is disposed
+   *
+   * @return whether any slot holds another chunk than at the last rebuild
+   */
+  private fun updateSlotChunks(world: World, chunksInView: ChunksInViewSnapshot, regionChanged: Boolean): Boolean {
+    val slots = chunksInView.horizontalLength * chunksInView.verticalLength
+    if (slotChunks.size != slots) {
+      slotChunks = arrayOfNulls(slots)
+    }
+    var changed = regionChanged
+    var slot = 0
+    for (chunkX in chunksInView.horizontalStart until chunksInView.horizontalEnd) {
+      for (chunkY in chunksInView.verticalStart until chunksInView.verticalEnd) {
+        val chunk = world.getChunk(chunkX, chunkY, false)?.takeIf { it.isValid }
+        if (chunk !== slotChunks[slot]) {
+          slotChunks[slot] = chunk
+          changed = true
+        }
+        slot++
+      }
+    }
+    return changed
+  }
+
+  /**
+   * Whether the texture marks this block as open sky, which the composite lights fully. Reads the copy of the texture kept on the CPU, so it is what the GPU used
+   *
+   * @return `null` when the block is outside the region of the texture
+   */
+  fun isSky(worldX: WorldCoord, worldY: WorldCoord): Boolean? {
+    val chunksInView = chunksInView ?: return null
+    val texture = texture ?: return null
+    val x = worldX - chunksInView.horizontalStart.chunkToWorld()
+    val y = worldY - chunksInView.verticalStart.chunkToWorld()
+    if (x !in 0 until texture.width || y !in 0 until texture.height) return null
+    return data.buffer.get((y * texture.width + x) * 2 + 1) > 0.5f
+  }
+
   override fun dispose() {
+    listeners?.forEach(RegisteredEventListener::removeListener)
     texture.dispose(Exception::printStackTrace)
   }
 }
