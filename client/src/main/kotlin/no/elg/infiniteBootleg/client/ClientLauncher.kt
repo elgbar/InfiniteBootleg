@@ -2,6 +2,7 @@ package no.elg.infiniteBootleg.client
 
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration
+import com.badlogic.gdx.utils.SharedLibraryLoader
 import io.github.oshai.kotlinlogging.KotlinLogging
 import no.elg.infiniteBootleg.client.args.ClientProgramArgs
 import no.elg.infiniteBootleg.client.main.ClientMain
@@ -36,7 +37,8 @@ fun main(args: Array<String>) {
   config.setBackBufferConfig(8, 8, 8, 8, 0, 0, 16)
   config.setForegroundFPS(Lwjgl3ApplicationConfiguration.getDisplayMode().refreshRate.coerceAtMost(Settings.foregroundFPS))
   config.setWindowIcon("textures/icon_64.png")
-  config.setOpenGLEmulation(Lwjgl3ApplicationConfiguration.GLEmulation.GL32, 4, 2)
+  val minorGLSLVersion = if (SharedLibraryLoader.os == MacOsX) 1 else 2
+  config.setOpenGLEmulation(Lwjgl3ApplicationConfiguration.GLEmulation.GL32, 4, minorGLSLVersion)
 
   try {
     Lwjgl3Application(main, config)
