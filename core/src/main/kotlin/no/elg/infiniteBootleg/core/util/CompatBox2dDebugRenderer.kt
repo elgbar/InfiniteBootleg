@@ -22,7 +22,6 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.jnigen.runtime.closure.Closure
 import com.badlogic.gdx.jnigen.runtime.closure.ClosureObject
 import com.badlogic.gdx.jnigen.runtime.closure.PointingPoolManager
-import com.badlogic.gdx.jnigen.runtime.pointer.PointerDereferenceSupplier
 import com.badlogic.gdx.jnigen.runtime.pointer.VoidPointer
 import com.badlogic.gdx.jnigen.runtime.pointer.integer.BytePointer
 import com.badlogic.gdx.math.Matrix4
@@ -32,12 +31,11 @@ class CompatBox2dDebugRenderer : Disposable {
   private val renderer: ShapeRenderer
 
   val b2DebugDraw: b2DebugDraw
-  private val pointingPoolManager: PointingPoolManager
+  private val pointingPoolManager: PointingPoolManager = PointingPoolManager(5)
 
   init {
-    pointingPoolManager = PointingPoolManager(5)
-    pointingPoolManager.addPool<b2Vec2Pointer?>(
-      PointerDereferenceSupplier { pointer: Long, freeOnGC: Boolean ->
+    pointingPoolManager.addPool(
+      { pointer: Long, freeOnGC: Boolean ->
         b2Vec2Pointer(
           pointer,
           freeOnGC
@@ -45,8 +43,8 @@ class CompatBox2dDebugRenderer : Disposable {
       },
       5
     )
-    pointingPoolManager.addPool<VoidPointer?>(
-      PointerDereferenceSupplier { pointer: Long, freeOnGC: Boolean ->
+    pointingPoolManager.addPool(
+      { pointer: Long, freeOnGC: Boolean ->
         VoidPointer(
           pointer,
           freeOnGC
@@ -54,8 +52,8 @@ class CompatBox2dDebugRenderer : Disposable {
       },
       5
     )
-    pointingPoolManager.addPool<b2Transform?>(
-      PointerDereferenceSupplier { pointer: Long, freeOnGC: Boolean ->
+    pointingPoolManager.addPool(
+      { pointer: Long, freeOnGC: Boolean ->
         b2Transform(
           pointer,
           freeOnGC
@@ -63,8 +61,8 @@ class CompatBox2dDebugRenderer : Disposable {
       },
       5
     )
-    pointingPoolManager.addPool<b2Vec2?>(
-      PointerDereferenceSupplier { pointer: Long, freeOnGC: Boolean ->
+    pointingPoolManager.addPool(
+      { pointer: Long, freeOnGC: Boolean ->
         b2Vec2(
           pointer,
           freeOnGC
@@ -72,8 +70,8 @@ class CompatBox2dDebugRenderer : Disposable {
       },
       5
     )
-    pointingPoolManager.addPool<BytePointer?>(
-      PointerDereferenceSupplier { pointer: Long, freeOnGC: Boolean ->
+    pointingPoolManager.addPool(
+      { pointer: Long, freeOnGC: Boolean ->
         BytePointer(
           pointer,
           freeOnGC
@@ -86,149 +84,127 @@ class CompatBox2dDebugRenderer : Disposable {
     renderer.setAutoShapeType(true)
     b2DebugDraw = Box2d.b2DefaultDebugDraw()
     b2DebugDraw.DrawPolygonFcn(
-      createPooledClosure<DrawPolygonFcn?>(
-        DrawPolygonFcn { vertices: b2Vec2Pointer?, vertexCount: Int, color: b2HexColor?, context: VoidPointer? ->
+      createPooledClosure<DrawPolygonFcn>(
+        DrawPolygonFcn { vertices: b2Vec2Pointer, vertexCount: Int, color: b2HexColor, _: VoidPointer ->
           this.drawPolygon(
-            vertices!!,
+            vertices,
             vertexCount,
-            color!!,
-            context
+            color
           )
         }
       )
     )
     b2DebugDraw.DrawSolidPolygonFcn(
-      createPooledClosure<DrawSolidPolygonFcn?>(
+      createPooledClosure<DrawSolidPolygonFcn>(
         DrawSolidPolygonFcn {
-            transform: b2Transform?,
-            vertices: b2Vec2Pointer?,
+            transform: b2Transform,
+            vertices: b2Vec2Pointer,
             vertexCount: Int,
-            radius: Float,
-            color: b2HexColor?,
-            context: VoidPointer?
+            _: Float,
+            color: b2HexColor,
+            _: VoidPointer
           ->
           this.drawSolidPolygon(
-            transform!!,
-            vertices!!,
+            transform,
+            vertices,
             vertexCount,
-            radius,
-            color!!,
-            context
+            color
           )
         }
       )
     )
     b2DebugDraw.DrawCircleFcn(
-      createPooledClosure<DrawCircleFcn?>(
-        DrawCircleFcn { center: b2Vec2?, radius: Float, color: b2HexColor?, context: VoidPointer? ->
+      createPooledClosure<DrawCircleFcn>(
+        DrawCircleFcn { center: b2Vec2, radius: Float, color: b2HexColor, _: VoidPointer ->
           this.drawCircle(
-            center!!,
+            center,
             radius,
-            color!!,
-            context
+            color
           )
         }
       )
     )
     b2DebugDraw.DrawSolidCircleFcn(
-      createPooledClosure<DrawSolidCircleFcn?>(
+      createPooledClosure<DrawSolidCircleFcn>(
         DrawSolidCircleFcn {
-            transform: b2Transform?,
+            transform: b2Transform,
             radius: Float,
-            color: b2HexColor?,
-            context: VoidPointer?
+            color: b2HexColor,
+            _: VoidPointer
           ->
           this.drawSolidCircle(
-            transform!!,
+            transform,
             radius,
-            color!!,
-            context
+            color
           )
         }
       )
     )
     b2DebugDraw.DrawSolidCapsuleFcn(
-      createPooledClosure<DrawSolidCapsuleFcn?>(
+      createPooledClosure<DrawSolidCapsuleFcn>(
         DrawSolidCapsuleFcn {
-            p1: b2Vec2?,
-            p2: b2Vec2?,
-            radius: Float,
-            color: b2HexColor?,
-            context: VoidPointer?
+            _: b2Vec2,
+            _: b2Vec2,
+            _: Float,
+            _: b2HexColor,
+            _: VoidPointer
           ->
-          this.drawSolidCapsule(
-            p1,
-            p2,
-            radius,
-            color,
-            context
-          )
         }
       )
     )
     b2DebugDraw.DrawSegmentFcn(
-      createPooledClosure<DrawSegmentFcn?>(
-        DrawSegmentFcn { p1: b2Vec2?, p2: b2Vec2?, color: b2HexColor?, context: VoidPointer? ->
+      createPooledClosure<DrawSegmentFcn>(
+        DrawSegmentFcn { p1: b2Vec2, p2: b2Vec2, color: b2HexColor, _: VoidPointer ->
           this.drawSegment(
-            p1!!,
-            p2!!,
-            color!!,
-            context
+            p1,
+            p2,
+            color
           )
         }
       )
     )
     b2DebugDraw.DrawTransformFcn(
-      createPooledClosure<DrawTransformFcn?>(
-        DrawTransformFcn { transform: b2Transform?, context: VoidPointer? ->
+      createPooledClosure<DrawTransformFcn>(
+        DrawTransformFcn { transform: b2Transform, _: VoidPointer ->
           this.drawTransform(
-            transform!!,
-            context
+            transform
           )
         }
       )
     )
     b2DebugDraw.DrawPointFcn(
-      createPooledClosure<DrawPointFcn?>(
-        DrawPointFcn { p: b2Vec2?, size: Float, color: b2HexColor?, context: VoidPointer? ->
+      createPooledClosure<DrawPointFcn>(
+        DrawPointFcn { p: b2Vec2, size: Float, color: b2HexColor, _: VoidPointer ->
           this.drawPoint(
-            p!!,
+            p,
             size,
-            color!!,
-            context
+            color
           )
         }
       )
     )
     b2DebugDraw.DrawStringFcn(
-      createPooledClosure<DrawStringFcn?>(
-        DrawStringFcn { p: b2Vec2?, s: BytePointer?, color: b2HexColor?, context: VoidPointer? ->
-          this.drawString(
-            p,
-            s,
-            color,
-            context
-          )
-        }
+      createPooledClosure<DrawStringFcn>(
+        DrawStringFcn { _: b2Vec2, _: BytePointer, _: b2HexColor, _: VoidPointer -> }
       )
     )
   }
 
-  private fun <T : Closure?> createPooledClosure(closure: T?): ClosureObject<T?> {
-    val closureObject = ClosureObject.fromClosure<T?>(closure)
+  private fun <T : Closure> createPooledClosure(closure: T): ClosureObject<T> {
+    val closureObject = ClosureObject.fromClosure<T>(closure)
     closureObject.setPoolManager(pointingPoolManager)
     return closureObject
   }
 
   /** This assumes that the projection matrix has already been set.  */
-  fun render(world: b2WorldId, projMatrix: Matrix4?) {
+  fun render(world: b2WorldId, projMatrix: Matrix4) {
     renderer.setProjectionMatrix(projMatrix)
     renderer.begin()
     Box2d.b2World_Draw(world, b2DebugDraw.asPointer())
     renderer.end()
   }
 
-  private fun drawPolygon(vertices: b2Vec2Pointer, vertexCount: Int, color: b2HexColor, context: VoidPointer?) {
+  private fun drawPolygon(vertices: b2Vec2Pointer, vertexCount: Int, color: b2HexColor) {
     val verticesArray = FloatArray(vertexCount * 2)
     for (i in 0..<vertexCount) {
       vertices.asStackElement(i, TEMP_VEC_PTR)
@@ -236,18 +212,11 @@ class CompatBox2dDebugRenderer : Disposable {
       verticesArray[i * 2 + 1] = TEMP_VEC_PTR.y()
     }
     renderer.set(Line)
-    Box2dUtils.box2dColorToGDXColor(renderer.getColor(), color)
+    Box2dUtils.box2dColorToGDXColor(renderer.color, color)
     renderer.polygon(verticesArray)
   }
 
-  private fun drawSolidPolygon(
-    transform: b2Transform,
-    vertices: b2Vec2Pointer,
-    vertexCount: Int,
-    radius: Float,
-    color: b2HexColor,
-    context: VoidPointer?
-  ) {
+  private fun drawSolidPolygon(transform: b2Transform, vertices: b2Vec2Pointer, vertexCount: Int, color: b2HexColor) {
     val verticesArray = FloatArray(vertexCount * 2)
 
     for (i in 0..<vertexCount) {
@@ -272,7 +241,7 @@ class CompatBox2dDebugRenderer : Disposable {
     }
 
     renderer.set(Filled)
-    Box2dUtils.box2dColorToGDXColor(renderer.getColor(), color)
+    Box2dUtils.box2dColorToGDXColor(renderer.color, color)
 
     for (i in 0..<vertexCount - 2) {
       renderer.triangle(
@@ -286,36 +255,26 @@ class CompatBox2dDebugRenderer : Disposable {
     }
   }
 
-  private fun drawCircle(center: b2Vec2, radius: Float, color: b2HexColor, context: VoidPointer?) {
+  private fun drawCircle(center: b2Vec2, radius: Float, color: b2HexColor) {
     renderer.set(Line)
-    Box2dUtils.box2dColorToGDXColor(renderer.getColor(), color)
+    Box2dUtils.box2dColorToGDXColor(renderer.color, color)
     renderer.circle(center.x(), center.y(), radius)
   }
 
-  private fun drawSolidCircle(transform: b2Transform, radius: Float, color: b2HexColor, context: VoidPointer?) {
+  private fun drawSolidCircle(transform: b2Transform, radius: Float, color: b2HexColor) {
     renderer.set(Filled)
-    Box2dUtils.box2dColorToGDXColor(renderer.getColor(), color)
+    Box2dUtils.box2dColorToGDXColor(renderer.color, color)
     transform.p(TEMP_VEC_PTR)
     renderer.circle(TEMP_VEC_PTR.x(), TEMP_VEC_PTR.y(), radius)
   }
 
-  private fun drawSolidCapsule(
-    p1: b2Vec2?,
-    p2: b2Vec2?,
-    radius: Float,
-    color: b2HexColor?,
-    context: VoidPointer?
-  ) {
-    // TODO: Implement
-  }
-
-  private fun drawSegment(p1: b2Vec2, p2: b2Vec2, color: b2HexColor, context: VoidPointer?) {
+  private fun drawSegment(p1: b2Vec2, p2: b2Vec2, color: b2HexColor) {
     renderer.set(Line)
-    Box2dUtils.box2dColorToGDXColor(renderer.getColor(), color)
+    Box2dUtils.box2dColorToGDXColor(renderer.color, color)
     renderer.line(p1.x(), p1.y(), p2.x(), p2.y())
   }
 
-  private fun drawTransform(transform: b2Transform, context: VoidPointer?) {
+  private fun drawTransform(transform: b2Transform) {
     val axisScale = 0.4f
 
     transform.p(TEMP_VEC_PTR)
@@ -326,7 +285,7 @@ class CompatBox2dDebugRenderer : Disposable {
     val sin: Float = TEMP_ROT_PTR.s()
 
     renderer.set(Line)
-    renderer.setColor(RED)
+    renderer.color = RED
     renderer.line(
       px,
       py,
@@ -334,7 +293,7 @@ class CompatBox2dDebugRenderer : Disposable {
       py + axisScale * sin
     )
 
-    renderer.setColor(GREEN)
+    renderer.color = GREEN
     renderer.line(
       px,
       py,
@@ -343,14 +302,10 @@ class CompatBox2dDebugRenderer : Disposable {
     )
   }
 
-  private fun drawPoint(p: b2Vec2, size: Float, color: b2HexColor, context: VoidPointer?) {
+  private fun drawPoint(p: b2Vec2, size: Float, color: b2HexColor) {
     renderer.set(Filled)
-    Box2dUtils.box2dColorToGDXColor(renderer.getColor(), color)
+    Box2dUtils.box2dColorToGDXColor(renderer.color, color)
     renderer.circle(p.x(), p.y(), size)
-  }
-
-  private fun drawString(p: b2Vec2?, s: BytePointer?, color: b2HexColor?, context: VoidPointer?) {
-    // TODO: Implement
   }
 
   override fun dispose() {
