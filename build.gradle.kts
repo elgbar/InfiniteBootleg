@@ -17,7 +17,7 @@ tasks.named<Wrapper>("wrapper") {
 }
 
 fun getGitVersion(): String {
-  val file = File(project.projectDir, "./core/src/main/resources/version")
+  val file = File(project.projectDir, "core/src/main/resources/version")
   if (!file.exists() || !file.canRead()) {
     System.err.println("Failed to read version from file ${file.absolutePath}")
     return "UNKNOWN"
