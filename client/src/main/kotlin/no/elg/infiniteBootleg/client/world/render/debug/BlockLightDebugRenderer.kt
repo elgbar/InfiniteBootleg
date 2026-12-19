@@ -13,6 +13,7 @@ import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.api.render.OverlayRenderer
 import no.elg.infiniteBootleg.core.events.BlockLightChangedEvent
 import no.elg.infiniteBootleg.core.events.api.EventManager
+import no.elg.infiniteBootleg.core.util.CompatShapeRenderer
 import no.elg.infiniteBootleg.core.util.LongMapUtil.component1
 import no.elg.infiniteBootleg.core.util.LongMapUtil.component2
 import no.elg.infiniteBootleg.core.util.ProgressHandler
@@ -28,7 +29,7 @@ class BlockLightDebugRenderer(private val worldRender: ClientWorldRender) :
   OverlayRenderer,
   Disposable {
 
-  private val shapeRenderer: ShapeRenderer = ShapeRenderer(1000).also {
+  private val shapeRenderer: ShapeRenderer = CompatShapeRenderer(1000).also {
     it.color = BLOCK_LIGHT_UPDATE_COLOR
   }
 

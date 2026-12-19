@@ -11,6 +11,7 @@ import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.api.render.OverlayRenderer
 import no.elg.infiniteBootleg.core.events.LeafDecayCheckEvent
 import no.elg.infiniteBootleg.core.events.api.EventManager
+import no.elg.infiniteBootleg.core.util.CompatShapeRenderer
 import no.elg.infiniteBootleg.core.util.ProgressHandler
 import no.elg.infiniteBootleg.core.util.component1
 import no.elg.infiniteBootleg.core.util.component2
@@ -21,7 +22,7 @@ class LeafDecayDebugRenderer(private val worldRender: ClientWorldRender) :
   OverlayRenderer,
   Disposable {
 
-  private val shapeRenderer: ShapeRenderer = ShapeRenderer(1000).also {
+  private val shapeRenderer: ShapeRenderer = CompatShapeRenderer(1000).also {
     it.color = LEAF_DECAY_CHECK_SRC_COLOR
   }
 

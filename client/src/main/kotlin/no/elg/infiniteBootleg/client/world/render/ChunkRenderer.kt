@@ -12,6 +12,7 @@ import no.elg.infiniteBootleg.client.main.ClientMain
 import no.elg.infiniteBootleg.client.world.render.texture.TextureNeighbor
 import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.Settings.outlineFunc
+import no.elg.infiniteBootleg.core.util.CompatSpriteBatch
 import no.elg.infiniteBootleg.core.util.LocalCoord
 import no.elg.infiniteBootleg.core.util.chunkToWorld
 import no.elg.infiniteBootleg.core.util.getNoisePositive
@@ -40,7 +41,7 @@ import java.util.EnumMap
  */
 class ChunkRenderer(world: World) : Disposable {
 
-  private val batch: SpriteBatch = SpriteBatch().also {
+  private val batch: SpriteBatch = CompatSpriteBatch().also {
     it.projectionMatrix = Matrix4().setToOrtho2D(0f, 0f, Chunk.CHUNK_TEXTURE_SIZE.toFloat(), Chunk.CHUNK_TEXTURE_SIZE.toFloat())
   }
 

@@ -1,9 +1,9 @@
 package no.elg.infiniteBootleg.client.screens
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.utils.Layout
-import com.badlogic.gdx.utils.Scaling.fit
 import com.badlogic.gdx.utils.viewport.ScalingViewport
 import com.kotcrab.vis.ui.widget.VisWindow
 import ktx.scene2d.Scene2dDsl
@@ -12,13 +12,18 @@ import ktx.scene2d.vis.KVisTable
 import ktx.scene2d.vis.visTable
 import no.elg.infiniteBootleg.client.main.ClientMain
 import no.elg.infiniteBootleg.core.Settings
+import no.elg.infiniteBootleg.core.util.CompatSpriteBatch
 import kotlin.contracts.InvocationKind.EXACTLY_ONCE
 import kotlin.contracts.contract
 
 /** @author Elg */
 open class StageScreen(val useRootTable: Boolean = true) : AbstractScreen(false) {
 
-  val stage by lazy { Stage(ScalingViewport(fit, Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat(), camera)) }
+  private val stargeBatch = CompatSpriteBatch()
+  val stage by lazy {
+    val viewport = ScalingViewport(fit, Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat(), camera)
+    Stage(viewport, stargeBatch)
+  }
   lateinit var rootTable: KVisTable
     private set
 
@@ -69,5 +74,6 @@ open class StageScreen(val useRootTable: Boolean = true) : AbstractScreen(false)
   override fun dispose() {
     super.dispose()
     stage.dispose()
+    stage.batch.dispose()
   }
 }

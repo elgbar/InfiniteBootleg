@@ -11,6 +11,7 @@ import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.api.render.OverlayRenderer
 import no.elg.infiniteBootleg.core.events.ChunkColumnUpdatedEvent
 import no.elg.infiniteBootleg.core.events.api.EventManager
+import no.elg.infiniteBootleg.core.util.CompatShapeRenderer
 import no.elg.infiniteBootleg.core.util.ProgressHandler
 import no.elg.infiniteBootleg.core.util.blend
 import no.elg.infiniteBootleg.core.util.chunkToWorld
@@ -28,7 +29,7 @@ class TopBlockChangeRenderer(private val worldRender: ClientWorldRender) :
   OverlayRenderer,
   Disposable {
 
-  private val shapeRenderer: ShapeRenderer = ShapeRenderer(1000)
+  private val shapeRenderer: ShapeRenderer = CompatShapeRenderer(1000)
   private val camera: OrthographicCamera get() = worldRender.camera
 
   private val newlyUpdatedChunks = ConcurrentHashMap<Long, ChunkColumnUpdate>()

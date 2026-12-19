@@ -13,6 +13,7 @@ import no.elg.infiniteBootleg.core.events.api.EventManager
 import no.elg.infiniteBootleg.core.events.chunks.ChunkAddedToChunkRendererEvent
 import no.elg.infiniteBootleg.core.events.chunks.ChunkTextureChangeRejectedEvent
 import no.elg.infiniteBootleg.core.events.chunks.ChunkTextureChangedEvent
+import no.elg.infiniteBootleg.core.util.CompatShapeRenderer
 import no.elg.infiniteBootleg.core.util.compactInt
 import no.elg.infiniteBootleg.core.util.safeUse
 import no.elg.infiniteBootleg.core.world.chunks.Chunk.Companion.CHUNK_TEXTURE_SIZE
@@ -22,7 +23,7 @@ class DebugChunkAddedToChunkRenderer(private val worldRender: ClientWorldRender)
   OverlayRenderer,
   Disposable {
 
-  private val shapeRenderer: ShapeRenderer = ShapeRenderer(1000)
+  private val shapeRenderer: ShapeRenderer = CompatShapeRenderer(1000)
   private val camera: OrthographicCamera get() = worldRender.camera
 
   @GuardedBy("itself")

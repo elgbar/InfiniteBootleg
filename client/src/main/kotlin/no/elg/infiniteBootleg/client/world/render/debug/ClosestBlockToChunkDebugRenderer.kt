@@ -7,6 +7,7 @@ import no.elg.infiniteBootleg.client.main.ClientMain
 import no.elg.infiniteBootleg.client.world.render.ClientWorldRender
 import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.api.render.OverlayRenderer
+import no.elg.infiniteBootleg.core.util.CompatShapeRenderer
 import no.elg.infiniteBootleg.core.util.chunkToWorld
 import no.elg.infiniteBootleg.core.util.closestBlockTo
 import no.elg.infiniteBootleg.core.util.component1
@@ -19,7 +20,7 @@ class ClosestBlockToChunkDebugRenderer(private val worldRender: ClientWorldRende
   OverlayRenderer,
   Disposable {
 
-  private val shapeRenderer: ShapeRenderer = ShapeRenderer(1000).also {
+  private val shapeRenderer: ShapeRenderer = CompatShapeRenderer(1000).also {
     it.color = Color.RED
   }
 

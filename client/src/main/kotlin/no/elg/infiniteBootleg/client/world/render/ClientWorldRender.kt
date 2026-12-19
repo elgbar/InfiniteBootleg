@@ -43,6 +43,8 @@ import no.elg.infiniteBootleg.core.api.render.OverlayRenderer.Companion.isInacti
 import no.elg.infiniteBootleg.core.inventory.container.InterfaceId
 import no.elg.infiniteBootleg.core.inventory.container.OwnedContainer
 import no.elg.infiniteBootleg.core.util.ChunkCoord
+import no.elg.infiniteBootleg.core.util.CompatBox2dDebugRenderer
+import no.elg.infiniteBootleg.core.util.CompatSpriteBatch
 import no.elg.infiniteBootleg.core.util.WorldCompactLoc
 import no.elg.infiniteBootleg.core.util.WorldCoordNumber
 import no.elg.infiniteBootleg.core.util.decompactLocX
@@ -104,7 +106,7 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
   private val gpuLightDelegate = lazy { GpuLightTextureUpdater() }
   val gpuLight: GpuLightTextureUpdater by gpuLightDelegate
   val chunksInView: ClientChunksInView = ClientChunksInView()
-  val batch: SpriteBatch = SpriteBatch().also {
+  val batch: SpriteBatch = CompatSpriteBatch().also {
     it.enableBlending()
   }
   val camera: OrthographicCamera = OrthographicCamera().also {
@@ -114,7 +116,7 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
     it.position.y = 0f
   }
   val chunkRenderer: QueuedChunkRenderer = QueuedChunkRenderer(this)
-  val box2DDebugRenderer: Box2dDebugRenderer by lazy { Box2dDebugRenderer() }
+  val box2DDebugRenderer: CompatBox2dDebugRenderer by lazy { CompatBox2dDebugRenderer() }
 
   private val dad: DragAndDrop = DragAndDrop().apply {
     setButton(-1)

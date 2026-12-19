@@ -18,6 +18,7 @@ import no.elg.infiniteBootleg.client.world.world.ClientWorld
 import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.Settings.renderEntityPosDifference
 import no.elg.infiniteBootleg.core.api.Renderer
+import no.elg.infiniteBootleg.core.util.CompatShapeRenderer
 import no.elg.infiniteBootleg.core.util.safeUse
 import no.elg.infiniteBootleg.core.util.worldToBlock
 import no.elg.infiniteBootleg.core.util.worldToScreen
@@ -61,7 +62,7 @@ class EntityRenderer(private val worldRender: ClientWorldRender) : Renderer {
   private var entityLightDebugXSubCell: Int = 0
   private var entityLightDebugYSubCell: Int = 0
 
-  private val shapeRenderer: ShapeRenderer = ShapeRenderer().also {
+  private val shapeRenderer: ShapeRenderer = CompatShapeRenderer().also {
     it.color = Color.GREEN
     it.setAutoShapeType(true)
   }

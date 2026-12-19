@@ -6,14 +6,16 @@ import com.badlogic.gdx.graphics.OrthographicCamera
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import no.elg.infiniteBootleg.core.util.CheckableDisposable
+import no.elg.infiniteBootleg.core.util.CompatShapeRenderer
+import no.elg.infiniteBootleg.core.util.CompatSpriteBatch
 
 /** @author Elg */
 abstract class AbstractScreen(private val yDown: Boolean = true) :
   ScreenAdapter(),
   CheckableDisposable {
 
-  val batch: SpriteBatch by lazy { SpriteBatch() }
-  private val lineRenderer: ShapeRenderer by lazy { ShapeRenderer() }
+  val batch: SpriteBatch by lazy { CompatSpriteBatch() }
+  private val lineRenderer: ShapeRenderer by lazy { CompatShapeRenderer() }
 
   override var isDisposed = false
     protected set

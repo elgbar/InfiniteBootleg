@@ -9,6 +9,7 @@ import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.api.render.OverlayRenderer
 import no.elg.infiniteBootleg.core.util.Compacted2FloatComponents.component1
 import no.elg.infiniteBootleg.core.util.Compacted2FloatComponents.component2
+import no.elg.infiniteBootleg.core.util.CompatShapeRenderer
 import no.elg.infiniteBootleg.core.util.safeUse
 import no.elg.infiniteBootleg.core.util.worldToScreen
 import no.elg.infiniteBootleg.core.world.ecs.components.Box2DBodyComponent.Companion.box2dOrNull
@@ -19,7 +20,7 @@ class EntityPositionDebugRenderer(private val worldRender: ClientWorldRender) :
   OverlayRenderer,
   Disposable {
 
-  private val shapeRenderer: ShapeRenderer = ShapeRenderer(1000)
+  private val shapeRenderer: ShapeRenderer = CompatShapeRenderer(1000)
 
   override val isActive: Boolean
     get() = Settings.debugEntityAtMouseInputEvent

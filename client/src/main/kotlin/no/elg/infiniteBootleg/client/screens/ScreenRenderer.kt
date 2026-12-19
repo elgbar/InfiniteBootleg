@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.utils.Disposable
 import no.elg.infiniteBootleg.client.main.ClientMain
 import no.elg.infiniteBootleg.core.api.Resizable
+import no.elg.infiniteBootleg.core.util.CompatSpriteBatch
 import no.elg.infiniteBootleg.core.util.safeUse
 
 class ScreenRenderer :
@@ -14,7 +15,7 @@ class ScreenRenderer :
   Resizable {
   val font: BitmapFont = ClientMain.inst().assets.font16pt
   private val spacing = font.lineHeight * ClientMain.scale / 2
-  val batch: SpriteBatch = SpriteBatch().also {
+  val batch: SpriteBatch = CompatSpriteBatch().also {
     it.projectionMatrix.setToOrtho2D(0f, 0f, Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat())
   }
 

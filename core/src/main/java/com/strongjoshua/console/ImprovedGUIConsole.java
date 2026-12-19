@@ -19,6 +19,7 @@ import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.math.Vector2;
@@ -42,11 +43,14 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.DragScrollListener;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.Scaling;
 import com.badlogic.gdx.utils.SnapshotArray;
+import com.badlogic.gdx.utils.viewport.ScalingViewport;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.concurrent.atomic.AtomicLong;
 import no.elg.infiniteBootleg.core.events.api.ThreadType;
+import no.elg.infiniteBootleg.core.util.CompatSpriteBatch;
 
 /**
  * A simple console that allows live logging, and live execution of methods, from within an
@@ -190,7 +194,15 @@ public class ImprovedGUIConsole extends AbstractConsole {
     this.scrollPaneClass = scrollPaneClass;
 
     this.keyID = keyID;
-    stage = new Stage();
+    CompatSpriteBatch batch = new CompatSpriteBatch();
+    stage =
+        new Stage(
+            new ScalingViewport(
+                Scaling.stretch,
+                Gdx.graphics.getWidth(),
+                Gdx.graphics.getHeight(),
+                new OrthographicCamera()),
+          batch);
     display = new ImprovedGUIConsole.ConsoleDisplay(skin);
     commandHistory = new CommandHistory();
     commandCompleter = new CommandCompleter();
@@ -414,6 +426,7 @@ public class ImprovedGUIConsole extends AbstractConsole {
       Gdx.input.setInputProcessor(appInput);
     }
     stage.dispose();
+    stage.getBatch().dispose();
   }
 
   @Override
