@@ -5,6 +5,8 @@ import com.badlogic.gdx.Input.Keys
 import com.badlogic.gdx.math.MathUtils
 import com.kotcrab.vis.ui.widget.VisTextField
 import ktx.actors.onChange
+import ktx.scene2d.vis.KVisCheckBox
+import ktx.scene2d.vis.visCheckBox
 import ktx.scene2d.vis.visLabel
 import ktx.scene2d.vis.visTable
 import ktx.scene2d.vis.visTextButton
@@ -38,9 +40,22 @@ object SelectWorldScreen : StageScreen() {
               loadSingleplayerWorld(Settings.worldSeed, forceTransient = false)
             }
           }
+
+          visTextButton("Load World '${Settings.worldSeed + 1}'") {
+            onChange {
+              loadSingleplayerWorld(Settings.worldSeed + 1, forceTransient = true)
+            }
+          }
+
+          visTextButton("Load Transient World '${Settings.worldSeed}'") {
+            onChange {
+              loadSingleplayerWorld(Settings.worldSeed, forceTransient = true)
+            }
+          }
         }
         aSeparator(4)
         val seedTextField: VisTextField
+        val transient: KVisCheckBox
         section {
           visLabel("Seed: ")
           seedTextField = visTextField(MathUtils.random.nextInt().toString()) {
@@ -53,9 +68,12 @@ object SelectWorldScreen : StageScreen() {
           }
         }
         section {
-          visTextButton("Random New World") {
+          transient = visCheckBox("transient")
+        }
+        section {
+          visTextButton("New World") {
             onChange {
-              loadSingleplayerWorld(seedTextField.text.asWorldSeed(), forceTransient = false)
+              loadSingleplayerWorld(seedTextField.text.asWorldSeed(), forceTransient = transient.isChecked)
             }
           }
         }
