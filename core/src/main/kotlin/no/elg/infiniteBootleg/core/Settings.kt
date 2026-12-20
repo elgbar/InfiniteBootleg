@@ -48,7 +48,7 @@ object Settings {
   var dayTicking = false
 
   var renderLight = true
-  var msaa = 16
+  var msaa = 0
 
   /**
    * Which implementation renders the light. [LightRenderer.CPU] is the legacy per-block lighting, kept to compare results against [LightRenderer.GPU]
