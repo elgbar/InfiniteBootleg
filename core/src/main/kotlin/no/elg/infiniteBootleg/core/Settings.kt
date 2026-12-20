@@ -169,7 +169,7 @@ object Settings {
   var host = ""
   var stageDebug = false
   var viewDistance = 6 // ish max chunks when fully zoomed out
-  var chunksToRenderEachFrame = 10
+  var chunksToRenderEachFrame = 20
 
   var vsync = true
     set(value) {

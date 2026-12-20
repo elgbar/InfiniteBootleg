@@ -202,7 +202,7 @@ public class ImprovedGUIConsole extends AbstractConsole {
                 Gdx.graphics.getWidth(),
                 Gdx.graphics.getHeight(),
                 new OrthographicCamera()),
-          batch);
+            batch);
     display = new ImprovedGUIConsole.ConsoleDisplay(skin);
     commandHistory = new CommandHistory();
     commandCompleter = new CommandCompleter();

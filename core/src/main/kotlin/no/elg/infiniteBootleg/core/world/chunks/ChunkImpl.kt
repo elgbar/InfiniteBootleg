@@ -86,12 +86,8 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
 
   override var allowedToUnload: Boolean = true
     set(value) {
-      field = if (isDisposed) {
-        // already unloaded, then it must have been allowed to be unloaded
-        true
-      } else {
-        value
-      }
+      // already unloaded, then it must have been allowed to be unloaded
+      field = isDisposed || value
     }
 
   /**

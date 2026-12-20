@@ -32,7 +32,6 @@ class EntityMarkerBlock(override val chunk: Chunk, override val localX: LocalCoo
   }
 
   fun removeEntityMarker() {
-    // No point in removing EMS when we're disposing the world
     if (world.isValid) {
       remove(updateTexture = false, sendUpdatePacket = false)
     }
