@@ -34,7 +34,7 @@ fun main(args: Array<String>) {
     config.enableGLDebugOutput(true, System.err)
   }
   config.setTitle(title)
-  config.setBackBufferConfig(8, 8, 8, 8, 0, 0, 16)
+  config.setBackBufferConfig(8, 8, 8, 8, 0, 0, Settings.msaa)
   config.setForegroundFPS(Lwjgl3ApplicationConfiguration.getDisplayMode().refreshRate.coerceAtMost(Settings.foregroundFPS))
   config.setWindowIcon("textures/icon_64.png")
   val minorGLSLVersion = if (SharedLibraryLoader.os == MacOsX) 1 else 2

@@ -13,5 +13,9 @@ class ClientProgramArgs(args: Array<String>) : ProgramArgs(args) {
       logger.info { "Lights are disabled. To dynamically enable this use command 'lights'" }
       Settings.renderLight = false
     }
+    arguments["msaa"] = ProgramArgument(desc = "Set MSAA on startup, between 0 and 32", default = Settings.msaa) { value ->
+      logger.info { "MSAA changed to " }
+      Settings.msaa = value?.toIntOrNull()?.coerceIn(0, 32) ?: error("MSAA must be an int")
+    }
   }
 }
