@@ -140,20 +140,26 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
       }
       prioritize = false
       isDirty = false
+      checkForNonAir()
+    }
+    return wasPrioritize
+  }
 
+  private fun checkForNonAir() {
+    synchronized(blocks) {
       // test if all the blocks in this chunk has the material air
-      isAllAir = true
+      var allAir = true
       outer@ for (localX in 0 until Chunk.CHUNK_SIZE) {
         for (localY in 0 until Chunk.CHUNK_SIZE) {
           val b = blocks[localX][localY]
           if (b != null && b.material !== Material.Air) {
-            isAllAir = false
+            allAir = false
             break@outer
           }
         }
       }
+      this.isAllAir = allAir
     }
-    return wasPrioritize
   }
 
   @Contract("_, _, !null, _, _, _, _ -> !null; _, _, null, _, _, _, _ -> null")
@@ -239,6 +245,7 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
 
       if (initialized) {
         modified = true
+        checkForNonAir()
         if (updateTexture) {
           dirty(prioritize)
         }
