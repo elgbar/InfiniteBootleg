@@ -136,6 +136,7 @@ subprojects {
       includeEngines("junit-jupiter", "junit-vintage")
     }
     jvmArgs = listOf(
+      "--enable-preview",
       "--add-opens", "java.base/jdk.internal.loader=ALL-UNNAMED",
       "--add-opens", "java.xml/jdk.xml.internal=ALL-UNNAMED",
       "--add-opens", "java.base/java.lang=ALL-UNNAMED",
