@@ -153,3 +153,4 @@ tests/
 /server/build/
 /libgdx-box2d/
 *.stackdump
+tasks
