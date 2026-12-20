@@ -27,6 +27,7 @@ import no.elg.infiniteBootleg.core.world.light.LightModel
 import no.elg.infiniteBootleg.core.world.light.LightSource
 import no.elg.infiniteBootleg.core.world.light.forEachSkylightSource
 import no.elg.infiniteBootleg.core.world.world.World
+import java.nio.FloatBuffer
 
 class GpuLightTextureUpdater : Disposable {
 
@@ -47,6 +48,9 @@ class GpuLightTextureUpdater : Disposable {
 
   private val vertices = FloatArray(MAX_LIGHTS * VERTICES_PER_LIGHT * FLOATS_PER_VERTEX)
   private var lightCount = 0
+
+  var lightsInLastPass = 0
+    private set
 
   private val projection = Matrix4()
 
@@ -83,6 +87,7 @@ class GpuLightTextureUpdater : Disposable {
 
     fboOriginX = originX
     fboOriginY = originY
+    lightsInLastPass = 0
     ensureFrameBuffer(widthBlocks, heightBlocks).use {
       // Alpha is the intensity channel, so it must start at 0 as well
       Gdx.gl.glClearColor(0f, 0f, 0f, 0f)
@@ -142,11 +147,7 @@ class GpuLightTextureUpdater : Disposable {
     val y = (worldY - fboOriginY) * LIGHT_RESOLUTION
     if (x < 0 || y < 0 || x + LIGHT_RESOLUTION > fbo.width || y + LIGHT_RESOLUTION > fbo.height) return null
 
-    // Read from the light framebuffer, then put back whatever was bound (normally the screen)
-    Gdx.gl.glGetIntegerv(GL20.GL_FRAMEBUFFER_BINDING, boundFramebuffer)
-    Gdx.gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, fbo.framebufferHandle)
-    Gdx.gl.glReadPixels(x, y, LIGHT_RESOLUTION, LIGHT_RESOLUTION, GL20.GL_RGBA, GL20.GL_FLOAT, readBackBuffer)
-    Gdx.gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, boundFramebuffer.get(0))
+    readPixels(fbo, x, y, LIGHT_RESOLUTION, LIGHT_RESOLUTION, readBackBuffer)
 
     fun cell(pixel: Int): CellLight {
       val i = pixel * 4
@@ -154,6 +155,33 @@ class GpuLightTextureUpdater : Disposable {
     }
     // Pixels come row by row from the bottom: (0,0) (1,0) (0,1) (1,1)
     return LightMap(x0y0 = cell(0), x0y1 = cell(2), x1y0 = cell(1), x1y1 = cell(3))
+  }
+
+  /**
+   * Read the raw light of the whole region back from [fbo]. Waits for the GPU like [readRawLightMap], and allocates the copy, so only for one-off checks
+   *
+   * @return `null` when there is no light yet
+   */
+  fun readRawLight(): RawLightSnapshot? {
+    val fbo = fbo ?: return null
+    val pixels = BufferUtils.newFloatBuffer(fbo.width * fbo.height * RawLightSnapshot.COMPONENTS)
+    readPixels(fbo, 0, 0, fbo.width, fbo.height, pixels)
+    return RawLightSnapshot(fboOriginX, fboOriginY, fbo.width, fbo.height, pixels)
+  }
+
+  /** Read from the light framebuffer, then put back whatever was bound (normally the screen) */
+  private fun readPixels(
+    fbo: FrameBuffer,
+    x: Int,
+    y: Int,
+    width: Int,
+    height: Int,
+    target: FloatBuffer
+  ) {
+    Gdx.gl.glGetIntegerv(GL20.GL_FRAMEBUFFER_BINDING, boundFramebuffer)
+    Gdx.gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, fbo.framebufferHandle)
+    Gdx.gl.glReadPixels(x, y, width, height, GL20.GL_RGBA, GL20.GL_FLOAT, target)
+    Gdx.gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, boundFramebuffer.get(0))
   }
 
   /** The same values accumulate() works out per source on the CPU */
@@ -188,6 +216,7 @@ class GpuLightTextureUpdater : Disposable {
     offset = putVertex(offset, x1, y1, lightX, lightY, tint, scale, maxDistance)
     val _ = putVertex(offset, x0, y1, lightX, lightY, tint, scale, maxDistance)
     lightCount++
+    lightsInLastPass++
   }
 
   /** Field order must match the VertexAttribute order of the mesh */

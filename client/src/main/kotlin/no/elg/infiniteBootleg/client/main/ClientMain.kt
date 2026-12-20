@@ -21,6 +21,7 @@ import no.elg.infiniteBootleg.client.screens.MainMenuScreen
 import no.elg.infiniteBootleg.client.screens.NoopScreen
 import no.elg.infiniteBootleg.client.screens.ScreenRenderer
 import no.elg.infiniteBootleg.client.screens.WorldScreen
+import no.elg.infiniteBootleg.client.util.logGraphicsInfo
 import no.elg.infiniteBootleg.client.world.chunks.TexturedChunkImpl
 import no.elg.infiniteBootleg.client.world.generator.chunk.TexturedChunkFactory
 import no.elg.infiniteBootleg.client.world.world.ClientWorld
@@ -106,6 +107,7 @@ class ClientMain(progArgs: ProgramArgs, startTime: Instant) : CommonMain<InGameC
   override fun create() {
     VisUI.load(if (scale > 1) VisUI.SkinScale.X2 else VisUI.SkinScale.X1)
     super.create()
+    logGraphicsInfo()
     assets.loadAssets()
     // must load VisUI first
     Gdx.input.inputProcessor = inputMultiplexer

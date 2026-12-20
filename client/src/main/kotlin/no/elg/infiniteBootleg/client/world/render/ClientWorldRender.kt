@@ -35,6 +35,10 @@ import no.elg.infiniteBootleg.client.world.render.debug.TopBlockChangeRenderer
 import no.elg.infiniteBootleg.client.world.render.debug.TopBlockChunkColumnRenderer
 import no.elg.infiniteBootleg.client.world.render.light.GpuLightCompositeRenderer
 import no.elg.infiniteBootleg.client.world.render.light.GpuLightTextureUpdater
+import no.elg.infiniteBootleg.client.world.render.light.GpuTimer
+import no.elg.infiniteBootleg.client.world.render.light.GpuTimers
+import no.elg.infiniteBootleg.client.world.render.light.GpuTimingMode
+import no.elg.infiniteBootleg.client.world.render.light.LightBenchmark
 import no.elg.infiniteBootleg.client.world.render.light.OpacityTexture
 import no.elg.infiniteBootleg.client.world.world.ClientWorld
 import no.elg.infiniteBootleg.core.Settings
@@ -105,6 +109,8 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
   // Lazy, so the shader is only compiled once the GPU light is used
   private val gpuLightDelegate = lazy { GpuLightTextureUpdater() }
   val gpuLight: GpuLightTextureUpdater by gpuLightDelegate
+  val gpuTimers = GpuTimers()
+  val lightBenchmark = LightBenchmark(this)
   val chunksInView: ClientChunksInView = ClientChunksInView()
   val batch: SpriteBatch = CompatSpriteBatch().also {
     it.enableBlending()
@@ -146,10 +152,22 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
     update()
   }
 
+  private fun gpuTimerOf(renderer: Renderer): GpuTimer? =
+    when {
+      gpuTimers.mode == GpuTimingMode.OFF -> null
+      renderer is CachedChunkRenderer -> gpuTimers.chunkLayer
+      renderer is GpuLightCompositeRenderer -> gpuTimers.composite
+      else -> null
+    }
+
   override fun render() {
+    lightBenchmark.frame()
+    gpuTimers.frame()
     if (Settings.gpuLightingActive) {
       lightOpacity.update(world, chunksInView.snapshot())
+      gpuTimers.lightPass.begin(gpuTimers.mode)
       gpuLight.accumulate(world, lightOpacity)
+      gpuTimers.lightPass.end()
     }
     chunkRenderer.renderMultiple()
     batch.safeUse(camera.combined) {
@@ -171,7 +189,14 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
         batch.packedColor = WHITE_FLOAT_BITS
         Gdx.gl.glEnable(GL30.GL_BLEND)
 
+        val gpuTimer = gpuTimerOf(renderer)
+        gpuTimer?.begin(gpuTimers.mode)
         renderer.render()
+        if (gpuTimer != null) {
+          // The batch may still hold the renderer's last sprites, and they must be drawn before the timer stops
+          batch.flush()
+          gpuTimer.end()
+        }
 
         if (!batch.isDrawing) {
           logger.warn { "Batch is no longer drawing after ${renderer::class}" }
@@ -212,6 +237,8 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
   }
 
   override fun dispose() {
+    lightBenchmark.cancel(relightChunks = false)
+    gpuTimers.dispose(Exception::printStackTrace)
     lightOpacity.dispose(Exception::printStackTrace)
     if (gpuLightDelegate.isInitialized()) {
       gpuLight.dispose(Exception::printStackTrace)

@@ -16,6 +16,9 @@ import no.elg.infiniteBootleg.client.screens.HUDRenderer
 import no.elg.infiniteBootleg.client.screens.MainMenuScreen
 import no.elg.infiniteBootleg.client.screens.SelectWorldScreen.loadSingleplayerWorld
 import no.elg.infiniteBootleg.client.screens.WorldScreen
+import no.elg.infiniteBootleg.client.world.render.light.GpuTimingMode
+import no.elg.infiniteBootleg.client.world.render.light.LightParityCheck
+import no.elg.infiniteBootleg.client.world.render.light.applyLightRendererToChunks
 import no.elg.infiniteBootleg.client.world.world.ClientWorld
 import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.console.AuthoritativeOnly
@@ -80,6 +83,7 @@ import no.elg.infiniteBootleg.core.world.ecs.components.tags.IgnorePlaceableChec
 import no.elg.infiniteBootleg.core.world.render.WorldRender.Companion.MAX_ZOOM
 import no.elg.infiniteBootleg.core.world.render.WorldRender.Companion.MIN_ZOOM
 import java.util.Locale
+import kotlin.time.Duration.Companion.milliseconds
 
 private val logger = KotlinLogging.logger {}
 
@@ -255,16 +259,66 @@ class ClientCommands : CommonCommands() {
       Settings.LightRenderer.CPU -> Settings.LightRenderer.GPU
       Settings.LightRenderer.GPU -> Settings.LightRenderer.CPU
     }
-    world?.readChunks { readableChunks ->
-      readableChunks.values.forEach {
-        it.cancelLightUpdates()
-        if (Settings.legacyLightingActive) {
-          it.updateAllBlockLights()
-        }
-        it.dirty()
-      }
-    }
+    world?.applyLightRendererToChunks()
     logger.info { "Light renderer is now ${Settings.lightRenderer}" }
+  }
+
+  @CmdArgNames("seconds", "columns")
+  @ConsoleDoc(
+    description = "Measure frame times with the CPU and the GPU light renderer, in a still scene and while blocks are placed and removed at the surface. " +
+      "Turns vsync, the FPS cap, the HUD and the console off while it runs. Run it again to cancel",
+    paramDescriptions = ["Seconds to measure each case, default 5", "Surface columns to place blocks in under stress, 0 for none, default 16"]
+  )
+  @CallOnThreadyType(ExecutionThread.RENDER)
+  fun lightBench(seconds: Float = 5f, columns: Int = 16) {
+    val screen = ClientMain.inst().screen
+    if (screen !is WorldScreen) {
+      logger.error { "Not currently in a world, cannot measure its light" }
+      return
+    }
+    val benchmark = screen.world.render.lightBenchmark
+    if (benchmark.isRunning) {
+      benchmark.cancel()
+      return
+    }
+    if (!Settings.renderLight) {
+      logger.error { "Lights are off, turn them on with the lights command first" }
+      return
+    }
+    if (seconds <= 0f) {
+      logger.error { "Seconds must be above 0, got $seconds" }
+      return
+    }
+    benchmark.start(seconds, columns, screen.hud)
+  }
+
+  @ConsoleDoc(description = "Compare the light the GPU drew with the CPU light model for every drawn block, and log the largest difference. Needs a still world")
+  @CallOnThreadyType(ExecutionThread.RENDER)
+  fun lightParity() {
+    val world = clientWorld ?: return
+    LightParityCheck.start(world)
+  }
+
+  @CmdArgNames("mode")
+  @ConsoleDoc(
+    description = "Log how long the GPU spends on the light pass, the chunk layer and the light composite, once a second",
+    paramDescriptions = ["off, query (the GPU's own timer, read a frame later) or finish (glFinish around each section, which slows the frame down)"]
+  )
+  @CallOnThreadyType(ExecutionThread.RENDER)
+  fun gpuTimers(modeName: String) {
+    val world = clientWorld ?: return
+    val mode = GpuTimingMode.entries.firstOrNull { it.name.equals(modeName, ignoreCase = true) } ?: run {
+      logger.error { "Unknown GPU timing mode '$modeName', use one of ${GpuTimingMode.entries.joinToString { it.name.lowercase() }}" }
+      return
+    }
+    val render = world.render
+    if (render.lightBenchmark.isRunning) {
+      logger.error { "The light benchmark is running and controls the GPU timers" }
+      return
+    }
+    render.gpuTimers.mode = mode
+    render.gpuTimers.logEachSecond = mode != GpuTimingMode.OFF
+    logger.info { "GPU timers are now ${mode.name.lowercase()}" }
   }
 
   @ConsoleDoc(description = "Toggle flight for player")
@@ -731,7 +785,7 @@ class ClientCommands : CommonCommands() {
         coroutineScope {
           action(world, x, y)
         }
-        delay(delayMillis)
+        delay(delayMillis.milliseconds)
       }
     }
   }

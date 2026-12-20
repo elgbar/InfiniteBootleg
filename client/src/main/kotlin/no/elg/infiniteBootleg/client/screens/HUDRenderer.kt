@@ -26,7 +26,8 @@ class HUDRenderer :
   Renderer,
   Resizable,
   Disposable {
-  private var modus = DISPLAY_CURRENT_BLOCK or DISPLAY_CONTAINER_CHANGE
+  var modus = DISPLAY_CURRENT_BLOCK or DISPLAY_CONTAINER_CHANGE
+    private set
   private val builder = StringBuilder()
   val containerChangeRenderer = ContainerChangeRenderer()
   private val heldBlockRenderer = HeldBlockRenderer()
