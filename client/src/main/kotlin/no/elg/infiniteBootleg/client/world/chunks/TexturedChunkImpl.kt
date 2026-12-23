@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.glutils.FrameBuffer
 import com.google.errorprone.annotations.concurrent.GuardedBy
 import kotlinx.coroutines.delay
 import no.elg.infiniteBootleg.client.world.render.ClientWorldRender
+import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.util.ChunkCoord
 import no.elg.infiniteBootleg.core.util.WorldCompactLocArray
 import no.elg.infiniteBootleg.core.util.launchOnMainSuspendable
@@ -45,6 +46,7 @@ class TexturedChunkImpl(world: World, chunkX: ChunkCoord, chunkY: ChunkCoord) :
   override fun hasTexture(): Boolean = fbo != null
 
   override fun queueForRendering(prioritize: Boolean) {
+    if (Settings.blockDataActive) return
     val render = world.render as? ClientWorldRender ?: return
     render.chunkRenderer.queueRendering(this, prioritize)
   }

@@ -290,7 +290,14 @@ fun Stage.addDebugOverlay(world: ClientWorld, staffMenu: IBVisWindow): IBVisWind
           onAnyElementChanged = onAnyElementChanged,
           property = Settings::gpuLightAlwaysAccumulate
         )
-        // Room for 3 more
+        toggleableDebugButton(
+          "Draw blocks from data",
+          "Draw the blocks straight from the world's data instead of from chunk textures. The CPU light renderer always uses chunk textures",
+          onAnyElementChanged = onAnyElementChanged,
+          booleanGetter = Settings::drawBlocksFromData,
+          onToggle = ClientMain.inst().console.exec::blockData
+        )
+        // Room for 2 more
       }
 
       sep()

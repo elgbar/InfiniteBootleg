@@ -19,6 +19,8 @@ import no.elg.infiniteBootleg.client.screens.WorldScreen
 import no.elg.infiniteBootleg.client.world.render.light.GpuTimingMode
 import no.elg.infiniteBootleg.client.world.render.light.LightParityCheck
 import no.elg.infiniteBootleg.client.world.render.light.applyLightRendererToChunks
+import no.elg.infiniteBootleg.client.world.render.light.redrawChunkTextures
+import no.elg.infiniteBootleg.client.world.render.tile.TileParityCheck
 import no.elg.infiniteBootleg.client.world.world.ClientWorld
 import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.console.AuthoritativeOnly
@@ -86,6 +88,8 @@ import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 
 private val logger = KotlinLogging.logger {}
+
+private const val SETTLE_MILLIS = 10_000L
 
 @Suppress("unused")
 class ClientCommands : CommonCommands() {
@@ -297,6 +301,21 @@ class ClientCommands : CommonCommands() {
   fun lightParity() {
     val world = clientWorld ?: return
     LightParityCheck.start(world)
+  }
+
+  @ConsoleDoc(description = "Compare the blocks drawn from data with the chunk textures, pixel by pixel and without light, for every loaded chunk in view")
+  @CallOnThreadyType(ExecutionThread.RENDER)
+  fun tileParity() {
+    val world = clientWorld ?: return
+    TileParityCheck.run(world.render)
+  }
+
+  @ConsoleDoc(description = "Toggle between drawing the blocks from data and from chunk textures. The CPU light renderer always uses chunk textures")
+  @CallOnThreadyType(ExecutionThread.RENDER)
+  fun blockData() {
+    Settings.drawBlocksFromData = !Settings.drawBlocksFromData
+    world?.redrawChunkTextures()
+    logger.info { "Drawing blocks from data is now ${Settings.drawBlocksFromData.toAbled()}" }
   }
 
   @CmdArgNames("mode")
@@ -787,6 +806,9 @@ class ClientCommands : CommonCommands() {
         }
         delay(delayMillis.milliseconds)
       }
+      logger.info { "All blocks are placed, comparing the light in $SETTLE_MILLIS ms" }
+      delay(SETTLE_MILLIS.milliseconds)
+      ThreadType.RENDER.launchOrRun(::lightParity)
     }
   }
 

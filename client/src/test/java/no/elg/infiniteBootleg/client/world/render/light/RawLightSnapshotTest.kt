@@ -1,6 +1,8 @@
 package no.elg.infiniteBootleg.client.world.render.light
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -70,6 +72,47 @@ class RawLightSnapshotTest {
     assertThrows(IllegalArgumentException::class.java) { val _ = snapshot.lightMap(-10, 4) }
     assertThrows(IllegalArgumentException::class.java) { val _ = snapshot.lightMap(-7, 5) }
     assertThrows(IllegalArgumentException::class.java) { val _ = snapshot.lightMap(-10, 7) }
+  }
+
+  @Test
+  @DisplayName("equal snapshots have no difference")
+  fun noDifference() {
+    val snapshot = snapshotWhereRedIsThePixelColumnAndGreenItsRow(-10, 5)
+    assertNull(snapshot.differenceFrom(snapshotWhereRedIsThePixelColumnAndGreenItsRow(-10, 5), margin = 0))
+  }
+
+  @Test
+  @DisplayName("a difference counts from the first block inside the margin, not in the last block of the margin")
+  fun differenceAtTheMargin() {
+    val size = 6
+    fun snapshotLitAt(pixelX: Int, pixelY: Int): RawLightSnapshot {
+      val pixels = FloatBuffer.allocate(size * size * RawLightSnapshot.COMPONENTS)
+      pixels.put((pixelY * size + pixelX) * RawLightSnapshot.COMPONENTS, 1f)
+      return RawLightSnapshot(0, 0, size, size, pixels)
+    }
+
+    val dark = RawLightSnapshot(0, 0, size, size, FloatBuffer.allocate(size * size * RawLightSnapshot.COMPONENTS))
+    assertNull(snapshotLitAt(1, 2).differenceFrom(dark, margin = 1))
+    assertNull(snapshotLitAt(4, 2).differenceFrom(dark, margin = 1))
+    assertNull(snapshotLitAt(2, 1).differenceFrom(dark, margin = 1))
+    assertNull(snapshotLitAt(2, 4).differenceFrom(dark, margin = 1))
+    assertEquals(1, snapshotLitAt(2, 2).differenceFrom(dark, margin = 1)?.subcells)
+    assertEquals(1, snapshotLitAt(3, 3).differenceFrom(dark, margin = 1)?.subcells)
+  }
+
+  @Test
+  @DisplayName("the difference counts the changed pixels and points at the block with the largest one")
+  fun largestDifference() {
+    val pixels = FloatBuffer.allocate(WIDTH_PIXELS * HEIGHT_PIXELS * RawLightSnapshot.COMPONENTS)
+    val dark = RawLightSnapshot(-10, 5, WIDTH_PIXELS, HEIGHT_PIXELS, FloatBuffer.allocate(pixels.capacity()))
+    pixels.put(0, 0.25f)
+    pixels.put((3 * WIDTH_PIXELS + 4) * RawLightSnapshot.COMPONENTS + 3, 0.5f)
+    val difference = RawLightSnapshot(-10, 5, WIDTH_PIXELS, HEIGHT_PIXELS, pixels).differenceFrom(dark, margin = 0)
+    assertNotNull(difference)
+    assertEquals(2, difference?.subcells)
+    assertEquals(0.5f, difference?.largest)
+    assertEquals(-8, difference?.worldX)
+    assertEquals(6, difference?.worldY)
   }
 
   companion object {

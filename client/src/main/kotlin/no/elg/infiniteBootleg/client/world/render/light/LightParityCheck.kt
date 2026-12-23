@@ -22,7 +22,7 @@ object LightParityCheck {
   private const val NANOS_PER_SECOND = 1_000_000_000.0
 
   /**
-   * Compare the light the GPU drew last frame with [no.elg.infiniteBootleg.core.world.light.LightQuery], block by block, and log the result.
+   * Compare the light the GPU draws with a full light pass and with [no.elg.infiniteBootleg.core.world.light.LightQuery], block by block, and log the result.
    *
    * Must be called on the render thread. The light is copied there, the comparison then runs on another thread against the live world,
    * so a world that changes meanwhile shows up as differences
@@ -33,6 +33,10 @@ object LightParityCheck {
       return
     }
     val render = world.render
+    val region = render.blockRegion
+    // Otherwise changes made since the last frame would only be in the full pass
+    region.update(render.chunksInView.snapshot())
+    render.gpuLight.accumulate(world, region)
     val snapshot = render.gpuLight.readRawLight() ?: run {
       logger.error { "The GPU has not drawn any light yet" }
       return
@@ -48,11 +52,34 @@ object LightParityCheck {
       logger.error { "The light region of ${snapshot.widthBlocks} x ${snapshot.heightBlocks} blocks is too small to check" }
       return
     }
-    val opacity = render.lightOpacity
-    val sky = BooleanArray(width * height) { opacity.isSky(minX + it % width, minY + it / width) == true }
+    val sky = BooleanArray(width * height) { region.isSky(minX + it % width, minY + it / width) == true }
+    render.gpuLight.accumulate(world, region, forceEverything = true)
+    val fullPass = render.gpuLight.readRawLight()
     logger.info { "Comparing the GPU light of $width x $height blocks with LightQuery, keep the world still until the result is logged" }
     launchOnMultithreadedAsyncSuspendable {
+      if (fullPass != null) {
+        compareWithFullPass(snapshot, fullPass, margin)
+      }
       compare(world, snapshot, sky, minX, minY, width, height)
+    }
+  }
+
+  private fun compareWithFullPass(snapshot: RawLightSnapshot, fullPass: RawLightSnapshot, margin: BlockUnit) {
+    // After moving, the border still has light from sources that are now outside the region, which a full pass does not find
+    val difference = snapshot.differenceFrom(fullPass, margin)
+    logger.info {
+      if (difference == null) {
+        "GPU light as drawn against a full pass: exactly equal"
+      } else {
+        String.format(
+          Locale.ROOT,
+          "GPU light as drawn against a full pass: %d subcells differ, largest raw difference %.6f at block %d, %d. The full pass has replaced it, so a new check starts clean",
+          difference.subcells,
+          difference.largest,
+          difference.worldX,
+          difference.worldY
+        )
+      }
     }
   }
 

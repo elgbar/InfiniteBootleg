@@ -3,7 +3,9 @@
 const float LIGHT_RESOLUTION = 2.0;
 const float LIGHT_CELL_SIZE = 1.0 / LIGHT_RESOLUTION;
 
-uniform sampler2D u_opacity;     // R = opacity, one texel per block, row 0 = lowest row of the region
+#include "block_texel.glsl"
+
+uniform float u_opacities[16];   // BlockImages.opacities, indexed by opacityIndex
 uniform int u_intensityMapping;  // Settings.lightIntensityMapping.ordinal: 0 LINEAR, 1 SMOOTH_FALLOFF_LINEAR_SPACE, 2 SMOOTH_FALLOFF_SQUARED_SPACE
 uniform int u_occlusion;         // 1 when Settings.lightOcclusion
 
@@ -93,9 +95,9 @@ float rayAttenuation(vec2 src, vec2 dst) {
     // Arrived: the destination's own block does not dim it
     if (cell == dstCell) break;
 
-    // cell >> 1 is the block this subcell belongs to, and the opacity texture has one texel per block
+    // cell >> 1 is the block this subcell belongs to, and the block texture has one texel per block
     // with the same origin as everything here, so that is also the texel coordinate
-    float opacity = texelFetch(u_opacity, cell >> 1, 0).r;
+    float opacity = u_opacities[opacityIndex(blockTexel(cell >> 1))];
     attenuation *= stepTransmittance(opacity, opacityNormalizer);
     if (attenuation <= 0.0) return 0.0;
   }
@@ -105,9 +107,9 @@ float rayAttenuation(vec2 src, vec2 dst) {
 
 void main() {
   vec2 cell = gl_FragCoord.xy / LIGHT_RESOLUTION; // centre of this subcell, region block units
-  // Open sky is always fully lit by the composite (like SKYLIGHT_LIGHT_MAP on the CPU), so do not spend a ray on it.
+  // Open sky is always fully lit by light_resolve (like SKYLIGHT_LIGHT_MAP on the CPU), so do not spend a ray on it.
   // ivec2(cell) is the block of this subcell, as cell is never negative
-  if (texelFetch(u_opacity, ivec2(cell), 0).g > 0.5) discard;
+  if (isSky(blockTexel(ivec2(cell)))) discard;
   vec2 d = cell - v_lightPos;
   float falloff = intensity(dot(d, d), v_maxDistance);
   if (falloff <= 0.0) discard;

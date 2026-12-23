@@ -1,13 +1,13 @@
 #version 330 core
 
-// Turns the raw accumulated light into the final light, which the blending multiplies with the world drawn below it.
+#include "block_texel.glsl"
+
+// Turns the raw accumulated light into the final light, which everything in the world is multiplied with.
 // Mirrors LightCalculator.finish (tone mapping) and the skylight shortcut in LightQuery.sample
 
-uniform sampler2D u_texture;   // set by SpriteBatch: the raw light from light_accumulate, one texel per subcell
-uniform sampler2D u_opacity;   // unit 1: the opacity texture, G = 1 for open sky, one texel per block
+uniform sampler2D u_rawLight;  // from light_accumulate, one texel per subcell
 uniform int u_toneMapping;     // Settings.lightToneMapping.ordinal
 
-in vec2 v_texCoords;           // both textures cover the same region, so the same u/v reads both
 out vec4 fragColor;
 
 // Overloaded on vec3, so it works on all three colour channels at once
@@ -38,11 +38,12 @@ vec3 toneMapped(vec3 rgb, float i) {
 }
 
 void main() {
+  ivec2 cell = ivec2(gl_FragCoord.xy);
   // Open sky is always fully lit, like SKYLIGHT_LIGHT_MAP on the CPU. The accumulation pass skips it, so there is no light to read there
-  if (texture(u_opacity, v_texCoords).g > 0.5) {
+  if (isSky(blockTexel(cell >> 1))) {
     fragColor = vec4(1.0);
     return;
   }
-  vec4 light = texture(u_texture, v_texCoords); // rgb = colour, a = the intensity channel i
+  vec4 light = texelFetch(u_rawLight, cell, 0); // rgb = colour, a = the intensity channel i
   fragColor = vec4(toneMapped(light.rgb, light.a), 1.0);
 }

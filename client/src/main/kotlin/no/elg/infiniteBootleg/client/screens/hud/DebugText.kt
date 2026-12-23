@@ -104,7 +104,7 @@ object DebugText {
   }
 
   /**
-   * The light the GPU drew, read back and tone mapped on the CPU like the composite does. Should match the query, up to the precision of the 16-bit float framebuffer
+   * The light the GPU drew, read back and tone mapped on the CPU like the resolve pass does. Should match the query, up to the precision of the 16-bit float framebuffer
    */
   private fun gpuLight(
     world: ClientWorld,
@@ -116,7 +116,7 @@ object DebugText {
   ): String {
     if (!Settings.gpuLightingActive) return "gpu off"
     val render = world.render
-    val isSky = render.lightOpacity.isSky(worldX, worldY) ?: return "gpu outside region"
+    val isSky = render.blockRegion.isSky(worldX, worldY) ?: return "gpu outside region"
     val lightMap = if (isSky) {
       SKYLIGHT_LIGHT_MAP
     } else {

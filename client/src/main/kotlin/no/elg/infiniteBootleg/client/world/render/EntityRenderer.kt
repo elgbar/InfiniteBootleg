@@ -63,7 +63,6 @@ class EntityRenderer(private val worldRender: ClientWorldRender) : Renderer {
   private var entityLightDebugYSubCell: Int = 0
 
   private val shapeRenderer: ShapeRenderer = CompatShapeRenderer().also {
-    it.color = Color.GREEN
     it.setAutoShapeType(true)
   }
 
@@ -167,14 +166,16 @@ class EntityRenderer(private val worldRender: ClientWorldRender) : Renderer {
       val lastSpellCaste = entity.lastSpellCastOrNull
       if (lastSpellCaste.canNotCastAgain()) {
         batch.end() // End the batch to draw the shape renderer
-        shapeRenderer.safeUse(ShapeRenderer.ShapeType.Line, batch.projectionMatrix) {
+        val shapes = if (worldRender.isLitWhileDrawn) worldRender.litShaders.shapeRenderer else shapeRenderer
+        shapes.color = Color.GREEN
+        shapes.safeUse(ShapeRenderer.ShapeType.Line, batch.projectionMatrix) {
           val width = size
           val height = size / 2f
           val x = size + screenX + 1 // place to the right of the held item, +1 to avoid overlap
-          shapeRenderer.rect(x, screenY, width, height)
-          shapeRenderer.set(ShapeRenderer.ShapeType.Filled)
+          shapes.rect(x, screenY, width, height)
+          shapes.set(ShapeRenderer.ShapeType.Filled)
           val percent = 1 - lastSpellCaste.timeToCast() / lastSpellCaste.castDelay
-          shapeRenderer.rect(x, screenY, width * percent.toFloat(), height)
+          shapes.rect(x, screenY, width * percent.toFloat(), height)
         }
         batch.begin()
       }

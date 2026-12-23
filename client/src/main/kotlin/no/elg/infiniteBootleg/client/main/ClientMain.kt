@@ -187,6 +187,5 @@ class ClientMain(progArgs: ProgramArgs, startTime: Instant, config: Lwjgl3Applic
     val scale = if (Toolkit.getDefaultToolkit().screenSize.width > 2560) 2 else 1
 
     fun inst(): ClientMain = Main.inst() as? ClientMain ?: throw IllegalStateException("Cannot get client main as a server")
-
   }
 }

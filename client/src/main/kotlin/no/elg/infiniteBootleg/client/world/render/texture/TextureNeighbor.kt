@@ -19,6 +19,9 @@ object TextureNeighbor {
   fun getTexture(center: Material, neighbors: EnumMap<Direction, Material>): RotatableTextureRegion? =
     textureNeighbors[center]?.firstOrNull { it.matches(neighbors) }?.textureRegion ?: center.textureRegion
 
+  /** The textures of [center] that depend on its neighbors. The first that matches is the one to use */
+  fun neighborTextures(center: Material): List<NeighborTexture> = textureNeighbors[center].orEmpty()
+
   fun getMaterialFromTextureName(materialName: String): Material? {
     val name = materialName.replace("_", "")
     val maybeMaterial = Material.valueOfOrNull(name)

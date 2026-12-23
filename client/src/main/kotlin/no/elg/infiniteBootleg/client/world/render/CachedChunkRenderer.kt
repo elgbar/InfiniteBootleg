@@ -6,13 +6,16 @@ import com.badlogic.gdx.utils.OrderedMap
 import ktx.collections.component1
 import ktx.collections.component2
 import no.elg.infiniteBootleg.client.world.chunks.TexturedChunkImpl
-import no.elg.infiniteBootleg.core.api.Renderer
+import no.elg.infiniteBootleg.core.Settings
+import no.elg.infiniteBootleg.core.api.render.OverlayRenderer
 import no.elg.infiniteBootleg.core.util.launchOnBox2d
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
 import no.elg.infiniteBootleg.core.world.chunks.Chunk.Companion.CHUNK_TEXTURE_SIZE
 import no.elg.infiniteBootleg.core.world.chunks.Chunk.Companion.CHUNK_TEXTURE_SIZE_F
 
-class CachedChunkRenderer(private val worldRender: ClientWorldRender) : Renderer {
+class CachedChunkRenderer(private val worldRender: ClientWorldRender) : OverlayRenderer {
+
+  override val isActive: Boolean get() = !Settings.blockDataActive
 
   private val batch get() = worldRender.batch
   private val region = TextureRegion()

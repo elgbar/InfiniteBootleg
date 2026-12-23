@@ -39,7 +39,9 @@ import no.elg.infiniteBootleg.client.world.render.light.GpuTimer.Companion.use
 import no.elg.infiniteBootleg.client.world.render.light.GpuTimers
 import no.elg.infiniteBootleg.client.world.render.light.GpuTimingMode
 import no.elg.infiniteBootleg.client.world.render.light.LightBenchmark
-import no.elg.infiniteBootleg.client.world.render.light.OpacityTexture
+import no.elg.infiniteBootleg.client.world.render.tile.BlockRegion
+import no.elg.infiniteBootleg.client.world.render.tile.LitShaders
+import no.elg.infiniteBootleg.client.world.render.tile.WorldLayerRenderer
 import no.elg.infiniteBootleg.client.world.world.ClientWorld
 import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.api.Renderer
@@ -70,7 +72,9 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
 
   private val viewBound: Rectangle = Rectangle()
   private val box2dDebugM4 = Matrix4()
+  val worldLayer = WorldLayerRenderer(this)
   private val renderers: Array<Renderer> = arrayOf(
+    worldLayer,
     CachedChunkRenderer(this),
     HoveringBlockRenderer(this),
     EntityRenderer(this),
@@ -104,11 +108,16 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
       }
     }
 
-  val lightOpacity = OpacityTexture()
+  val blockRegion = BlockRegion(world)
 
-  // Lazy, so the shader is only compiled once the GPU light is used
+  // Lazy, so the shaders are only compiled once the GPU light is used
   private val gpuLightDelegate = lazy { GpuLightTextureUpdater() }
   val gpuLight: GpuLightTextureUpdater by gpuLightDelegate
+  private val litShadersDelegate = lazy { LitShaders() }
+  val litShaders: LitShaders by litShadersDelegate
+
+  /** If each renderer lights what it draws, instead of [GpuLightCompositeRenderer] lighting it all afterwards */
+  val isLitWhileDrawn: Boolean get() = Settings.blockDataActive && Settings.gpuLightingActive
   val gpuTimers = GpuTimers()
   val lightBenchmark = LightBenchmark(this)
   val chunksInView: ClientChunksInView = ClientChunksInView()
@@ -155,18 +164,29 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
   private fun gpuTimerOf(renderer: Renderer): GpuTimer? =
     when {
       gpuTimers.mode == GpuTimingMode.OFF -> null
-      renderer is CachedChunkRenderer -> gpuTimers.chunkLayer
+      renderer is CachedChunkRenderer || renderer is WorldLayerRenderer -> gpuTimers.chunkLayer
       renderer is GpuLightCompositeRenderer -> gpuTimers.composite
       else -> null
     }
 
+  private fun renderLit(renderer: Renderer) {
+    val light = if (isLitWhileDrawn && (renderer is EntityRenderer || renderer is HoveringBlockRenderer)) gpuLight.finalLight else null
+    if (light != null) {
+      litShaders.use(batch, light, blockRegion.area, renderer::render)
+    } else {
+      renderer.render()
+    }
+  }
+
   override fun render() {
     lightBenchmark.frame()
     gpuTimers.frame()
+    if (Settings.blockDataActive || Settings.gpuLightingActive) {
+      blockRegion.update(chunksInView.snapshot())
+    }
     if (Settings.gpuLightingActive) {
-      lightOpacity.update(world, chunksInView.snapshot())
       gpuTimers.lightPass.use(gpuTimers.mode) {
-        gpuLight.accumulate(world, lightOpacity)
+        gpuLight.accumulate(world, blockRegion)
       }
     }
     chunkRenderer.renderMultiple()
@@ -191,7 +211,7 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
 
         val gpuTimer = gpuTimerOf(renderer)
         gpuTimer.use(gpuTimers.mode) {
-          renderer.render()
+          renderLit(renderer)
           if (gpuTimer != null) {
             // The batch may still hold the renderer's last sprites, and they must be drawn before the timer stops
             batch.flush()
@@ -239,9 +259,12 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
   override fun dispose() {
     lightBenchmark.cancel(relightChunks = false)
     gpuTimers.dispose(Exception::printStackTrace)
-    lightOpacity.dispose(Exception::printStackTrace)
+    blockRegion.dispose(Exception::printStackTrace)
     if (gpuLightDelegate.isInitialized()) {
       gpuLight.dispose(Exception::printStackTrace)
+    }
+    if (litShadersDelegate.isInitialized()) {
+      litShaders.dispose(Exception::printStackTrace)
     }
     batch.dispose(Exception::printStackTrace)
     chunkRenderer.dispose(Exception::printStackTrace)

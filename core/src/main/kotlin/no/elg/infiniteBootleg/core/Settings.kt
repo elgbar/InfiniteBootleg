@@ -53,7 +53,7 @@ object Settings {
   /**
    * Which implementation renders the light. [LightRenderer.CPU] is the legacy per-block lighting, kept to compare results against [LightRenderer.GPU]
    */
-  var lightRenderer: LightRenderer = LightRenderer.CPU
+  var lightRenderer: LightRenderer = LightRenderer.GPU
 
   enum class LightRenderer {
     CPU,
@@ -67,6 +67,11 @@ object Settings {
    */
   val legacyLightingActive: Boolean get() = renderLight && lightRenderer == LightRenderer.CPU && client
   val gpuLightingActive: Boolean get() = renderLight && lightRenderer == LightRenderer.GPU && client
+
+  var drawBlocksFromData = true
+
+  /** If blocks are drawn straight from the world's data instead of from chunk textures. The legacy light only exists in the chunk textures, so it needs them */
+  val blockDataActive: Boolean get() = drawBlocksFromData && !legacyLightingActive && client
 
   var lightToneMapping: LightToneMapping = REINHARD_JODIE_LUMINANCE_BY_COLOR
 
