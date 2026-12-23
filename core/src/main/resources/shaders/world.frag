@@ -2,10 +2,6 @@
 
 #include "block_texel.glsl"
 
-const int SKY_LAYER = 1;
-const int CAVE_LAYER = 2;
-
-const int BLOCK_PIXELS = 16;
 const int HALF = BLOCK_PIXELS / 2;
 const int LAST = BLOCK_PIXELS - 1;
 
@@ -33,13 +29,13 @@ bool isCutAway(ivec2 p, uint blockShape) {
 // How many outlines cross this pixel. They are blended one by one, so a corner is not the same as an edge
 int outlineCount(ivec2 p, uint blockShape, uint edges) {
   int count = 0;
-  if (blockShape == SHAPE_FULL) return count;
   if (!isCutAway(p, blockShape)) {
     if (p.y == LAST && (edges & EDGE_NORTH) != 0u) count++;
     if (p.x == LAST && (edges & EDGE_EAST) != 0u) count++;
     if (p.y == 0 && (edges & EDGE_SOUTH) != 0u) count++;
     if (p.x == 0 && (edges & EDGE_WEST) != 0u) count++;
   }
+  if (blockShape == SHAPE_FULL) return count;
 
   // The two edges along the cut are always drawn, on the solid side of it
   bool cutRight = blockShape == SHAPE_STAIR_NE || blockShape == SHAPE_STAIR_SE;
@@ -64,7 +60,7 @@ void main() {
   ivec2 pixel = ivec2(floor(v_pixel));
   ivec2 p = pixel & LAST;
   // The far edge of the quad can round up to the first pixel outside the region
-  ivec2 block = min(pixel >> 4, textureSize(u_blocks, 0) - 1);
+  ivec2 block = min(pixel / BLOCK_PIXELS, textureSize(u_blocks, 0) - 1);
   uint texel = blockTexel(block);
   uint blockShape = shape(texel);
 
@@ -77,7 +73,7 @@ void main() {
   }
 
   uint layer = imageLayer(texel);
-  if (layer != 0u && !isCutAway(p, blockShape)) {
+  if (layer != NO_IMAGE && !isCutAway(p, blockShape)) {
     vec4 front = image(p, int(layer));
     color = mix(color, front.rgb, front.a);
   }
@@ -88,6 +84,6 @@ void main() {
     for (int i = 0; i < outlines; i++) color = blendOutline(outline, color);
   }
 
-  if (u_lit == 1) color *= texelFetch(u_light, min(pixel >> 3, textureSize(u_light, 0) - 1), 0).rgb;
+  if (u_lit == 1) color *= texelFetch(u_light, min(pixel / LIGHT_CELL_PIXELS, textureSize(u_light, 0) - 1), 0).rgb;
   fragColor = vec4(color, 1.0);
 }

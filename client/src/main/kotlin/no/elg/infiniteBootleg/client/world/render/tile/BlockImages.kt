@@ -174,8 +174,8 @@ class BlockImages : Disposable {
     const val NO_IMAGE = 0
     const val QUARTER_TURNS = 4
 
-    private const val SKY_LAYER = 1
-    private const val CAVE_LAYER = 2
+    internal const val SKY_LAYER = 1
+    internal const val CAVE_LAYER = 2
     private const val SIZE = Block.BLOCK_TEXTURE_SIZE
     private const val DEGREES_PER_QUARTER_TURN = 90f
   }

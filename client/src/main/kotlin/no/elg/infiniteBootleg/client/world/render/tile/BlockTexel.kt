@@ -3,7 +3,7 @@ package no.elg.infiniteBootleg.client.world.render.tile
 import no.elg.infiniteBootleg.core.util.WorldCoord
 import no.elg.infiniteBootleg.core.world.blocks.BlockShape
 
-/** What is drawn behind the image of a block. The shaders use the ordinals */
+/** What is drawn behind the image of a block */
 enum class BlockBackground {
   /** Black */
   NONE,
@@ -14,9 +14,7 @@ enum class BlockBackground {
   SKY_ABOVE_CAVE
 }
 
-/**
- * Everything the shaders know about one block. The bit layout is read by `block_texel.glsl`, so the two must be changed together
- */
+/** Everything the shaders know about one block, unpacked by `block_texel.glsl` */
 value class BlockTexel(val bits: Int) {
 
   constructor(
@@ -51,16 +49,16 @@ value class BlockTexel(val bits: Int) {
     const val EDGE_SOUTH = 4
     const val EDGE_WEST = 8
 
-    private const val IMAGE_MASK = MAX_IMAGE_LAYERS - 1
-    private const val BACKGROUND_SHIFT = 10
-    private const val BACKGROUND_MASK = 3
-    private const val SHAPE_SHIFT = 12
-    private const val SHAPE_MASK = 7
-    private const val EDGES_SHIFT = 15
-    private const val EDGES_MASK = 15
-    private const val OPACITY_SHIFT = 19
-    private const val OPACITY_MASK = MAX_OPACITIES - 1
-    private const val SKY_BIT = 1 shl 23
+    internal const val IMAGE_MASK = MAX_IMAGE_LAYERS - 1
+    internal const val BACKGROUND_SHIFT = 10
+    internal const val BACKGROUND_MASK = 3
+    internal const val SHAPE_SHIFT = 12
+    internal const val SHAPE_MASK = 7
+    internal const val EDGES_SHIFT = 15
+    internal const val EDGES_MASK = 15
+    internal const val OPACITY_SHIFT = 19
+    internal const val OPACITY_MASK = MAX_OPACITIES - 1
+    internal const val SKY_BIT = 1 shl 23
 
     /**
      * @param isInvisible If the block itself is not drawn, true for marker blocks

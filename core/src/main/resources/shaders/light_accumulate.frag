@@ -1,11 +1,10 @@
 #version 330 core
 
-const float LIGHT_RESOLUTION = 2.0;
-const float LIGHT_CELL_SIZE = 1.0 / LIGHT_RESOLUTION;
-
 #include "block_texel.glsl"
 
-uniform float u_opacities[16];   // BlockImages.opacities, indexed by opacityIndex
+const float LIGHT_CELL_SIZE = 1.0 / float(LIGHT_RESOLUTION);
+
+uniform float u_opacities[MAX_OPACITIES];  // BlockImages.opacities, indexed by opacityIndex
 uniform int u_intensityMapping;  // Settings.lightIntensityMapping.ordinal: 0 LINEAR, 1 SMOOTH_FALLOFF_LINEAR_SPACE, 2 SMOOTH_FALLOFF_SQUARED_SPACE
 uniform int u_occlusion;         // 1 when Settings.lightOcclusion
 
@@ -106,7 +105,7 @@ float rayAttenuation(vec2 src, vec2 dst) {
 
 
 void main() {
-  vec2 cell = gl_FragCoord.xy / LIGHT_RESOLUTION; // centre of this subcell, region block units
+  vec2 cell = gl_FragCoord.xy / float(LIGHT_RESOLUTION); // centre of this subcell, region block units
   // Open sky is always fully lit by light_resolve (like SKYLIGHT_LIGHT_MAP on the CPU), so do not spend a ray on it.
   // ivec2(cell) is the block of this subcell, as cell is never negative
   if (isSky(blockTexel(ivec2(cell)))) discard;
