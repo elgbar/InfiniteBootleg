@@ -6,6 +6,7 @@ import com.badlogic.gdx.utils.BufferUtils
 import com.badlogic.gdx.utils.Disposable
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.util.Locale
+import kotlin.contracts.contract
 
 private val logger = KotlinLogging.logger {}
 
@@ -57,7 +58,7 @@ class GpuTimer(val name: String) : Disposable {
 
   fun end() {
     when (runningMode) {
-      GpuTimingMode.OFF -> Unit
+      GpuTimingMode.OFF -> return
 
       GpuTimingMode.QUERY -> endQuery()
 
@@ -147,6 +148,20 @@ class GpuTimer(val name: String) : Disposable {
 
     private const val UNSIGNED_INT_MASK = 0xFFFFFFFFL
     private const val NANOS_PER_MILLI = 1_000_000.0
+
+    inline fun GpuTimer?.use(mode: GpuTimingMode, crossinline action: () -> Unit) {
+      contract { callsInPlace(action, EXACTLY_ONCE) }
+      if (this == null) {
+        action()
+      } else {
+        begin(mode)
+        try {
+          action()
+        } finally {
+          end()
+        }
+      }
+    }
 
     /** @return how many bits the driver counts elapsed time with, `0` when it does not support timing at all */
     fun timerQueryBits(): Int {

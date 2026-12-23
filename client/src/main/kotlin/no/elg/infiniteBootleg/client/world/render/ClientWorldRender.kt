@@ -1,7 +1,6 @@
 package no.elg.infiniteBootleg.client.world.render
 
 import com.badlogic.gdx.Gdx
-import com.badlogic.gdx.box2d.utils.Box2dDebugRenderer
 import com.badlogic.gdx.graphics.Color.WHITE_FLOAT_BITS
 import com.badlogic.gdx.graphics.GL30
 import com.badlogic.gdx.graphics.OrthographicCamera
@@ -36,6 +35,7 @@ import no.elg.infiniteBootleg.client.world.render.debug.TopBlockChunkColumnRende
 import no.elg.infiniteBootleg.client.world.render.light.GpuLightCompositeRenderer
 import no.elg.infiniteBootleg.client.world.render.light.GpuLightTextureUpdater
 import no.elg.infiniteBootleg.client.world.render.light.GpuTimer
+import no.elg.infiniteBootleg.client.world.render.light.GpuTimer.Companion.use
 import no.elg.infiniteBootleg.client.world.render.light.GpuTimers
 import no.elg.infiniteBootleg.client.world.render.light.GpuTimingMode
 import no.elg.infiniteBootleg.client.world.render.light.LightBenchmark
@@ -165,9 +165,9 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
     gpuTimers.frame()
     if (Settings.gpuLightingActive) {
       lightOpacity.update(world, chunksInView.snapshot())
-      gpuTimers.lightPass.begin(gpuTimers.mode)
-      gpuLight.accumulate(world, lightOpacity)
-      gpuTimers.lightPass.end()
+      gpuTimers.lightPass.use(gpuTimers.mode) {
+        gpuLight.accumulate(world, lightOpacity)
+      }
     }
     chunkRenderer.renderMultiple()
     batch.safeUse(camera.combined) {
@@ -190,12 +190,12 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
         Gdx.gl.glEnable(GL30.GL_BLEND)
 
         val gpuTimer = gpuTimerOf(renderer)
-        gpuTimer?.begin(gpuTimers.mode)
-        renderer.render()
-        if (gpuTimer != null) {
-          // The batch may still hold the renderer's last sprites, and they must be drawn before the timer stops
-          batch.flush()
-          gpuTimer.end()
+        gpuTimer.use(gpuTimers.mode) {
+          renderer.render()
+          if (gpuTimer != null) {
+            // The batch may still hold the renderer's last sprites, and they must be drawn before the timer stops
+            batch.flush()
+          }
         }
 
         if (!batch.isDrawing) {

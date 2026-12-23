@@ -13,6 +13,7 @@ import no.elg.infiniteBootleg.core.events.api.EventManager
 import no.elg.infiniteBootleg.core.events.api.RegisteredEventListener
 import no.elg.infiniteBootleg.core.util.WorldCoord
 import no.elg.infiniteBootleg.core.util.chunkToWorld
+import no.elg.infiniteBootleg.core.world.Material.Companion.emitsLight
 import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.materialOrAir
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
 import no.elg.infiniteBootleg.core.world.chunks.ChunkColumn.Companion.FeatureFlag.BLOCKS_LIGHT_FLAG
@@ -37,6 +38,15 @@ class OpacityTexture : Disposable {
   /** Set from any thread when the opacity of a block or the sky of a column changed, so the next [update] rebuilds the texture */
   private val worldChanged = AtomicBoolean(true)
 
+  private val lightSourcesChanged = AtomicBoolean(false)
+
+  /**
+   * Changes whenever [update] finds that the light may differ from last time because of the world: this texture was rebuilt, or a light source in it changed.
+   * The light settings are not part of it
+   */
+  var lightInputsVersion = 0
+    private set
+
   /**
    * Registered on the first [update], not when created: disposing the previous world clears every listener, and that can happen after this was created.
    * Kept as a field, the EventManager only holds weak references to its listeners
@@ -46,9 +56,14 @@ class OpacityTexture : Disposable {
   private fun registerListeners(): List<RegisteredEventListener> =
     listOf(
       EventManager.registerListener { e: BlockChangedEvent ->
-        // Placing a torch in the air changes no opacity, only the light sources, which the light pass gathers every frame anyway
-        if (e.oldBlock.materialOrAir().lightOpacity != e.newBlock.materialOrAir().lightOpacity) {
+        val oldMaterial = e.oldBlock.materialOrAir()
+        val newMaterial = e.newBlock.materialOrAir()
+        if (oldMaterial.lightOpacity != newMaterial.lightOpacity) {
           worldChanged.set(true)
+        }
+        // Must be true whenever ChunkImpl.setBlock rebuilds a chunk's light sources. A torch placed in the air changes no opacity, so the test above misses it
+        if (oldMaterial.emitsLight || newMaterial.emitsLight) {
+          lightSourcesChanged.set(true)
         }
       },
       EventManager.registerListener { e: ChunkColumnUpdatedEvent ->
@@ -60,7 +75,9 @@ class OpacityTexture : Disposable {
 
   /**
    * Make the texture describe [chunksInView]. Rebuilding reads every block in the region, which is slow when zoomed out,
-   * so it is only done when the region, the chunks loaded in it, or the opacity or sky of a block changed since the last rebuild
+   * so it is only done when the region, the chunks loaded in it, or the opacity or sky of a block changed since the last rebuild.
+   *
+   * Must be called before every light pass, as it is what moves [lightInputsVersion]
    */
   fun update(world: World, chunksInView: ChunksInViewSnapshot) {
     if (listeners == null) {
@@ -86,10 +103,15 @@ class OpacityTexture : Disposable {
       lastTexture
     }
     val regionChanged = activeTexture !== lastTexture || chunksInView != this.chunksInView
-    // Clear the flag before reading the world, so a change made while rebuilding is seen by the next update
+    // Clear the flags before the world is read, here and by the light pass, so a change made meanwhile is seen by the next update
     val blocksChanged = worldChanged.getAndSet(false)
+    val sourcesChanged = lightSourcesChanged.getAndSet(false)
     val chunksChanged = updateSlotChunks(world, chunksInView, regionChanged)
-    if (!regionChanged && !blocksChanged && !chunksChanged) return
+    val rebuild = regionChanged || blocksChanged || chunksChanged
+    if (rebuild || sourcesChanged) {
+      lightInputsVersion++
+    }
+    if (!rebuild) return
     this.chunksInView = chunksInView
 
     val buffer = data.buffer

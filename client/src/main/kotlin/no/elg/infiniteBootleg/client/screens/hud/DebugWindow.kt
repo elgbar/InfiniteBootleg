@@ -283,6 +283,15 @@ fun Stage.addDebugOverlay(world: ClientWorld, staffMenu: IBVisWindow): IBVisWind
           property = Settings::debugGpuLightAccumulation
         )
       }
+      section {
+        toggleableDebugButton(
+          "GPU light pass every frame",
+          "Calculate the GPU light every frame, also when nothing it is made from changed. If the light changes when this is turned on, the light was stale. Only used by the GPU light renderer",
+          onAnyElementChanged = onAnyElementChanged,
+          property = Settings::gpuLightAlwaysAccumulate
+        )
+        // Room for 3 more
+      }
 
       sep()
       // Future positions renderers
@@ -375,7 +384,7 @@ fun Stage.addDebugOverlay(world: ClientWorld, staffMenu: IBVisWindow): IBVisWind
           clientWorld.render.update()
         }
         intSpinner(
-          name = "Max chunk to render each frame",
+          name = "Max chunks to render each frame",
           srcValueGetter = Settings::chunksToRenderEachFrame,
           min = 1,
           max = Int.MAX_VALUE,

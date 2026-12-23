@@ -52,6 +52,12 @@ class GpuLightTextureUpdater : Disposable {
   var lightsInLastPass = 0
     private set
 
+  var passCount = 0
+    private set
+
+  /** What the light in [fbo] was made from, `null` when [fbo] holds no light yet */
+  private var accumulatedFrom: LightPassInputs? = null
+
   private val projection = Matrix4()
 
   var fbo: FrameBuffer? = null
@@ -72,7 +78,8 @@ class GpuLightTextureUpdater : Disposable {
 
   /**
    * Add the light of every source in the [opacity] texture's region into [fbo], one pixel per subcell, before tone mapping.
-   * Must be called on the render thread, outside of any batch
+   * Does nothing when [fbo] already holds the light of the same world and settings, unless [Settings.gpuLightAlwaysAccumulate].
+   * Must be called on the render thread, outside of any batch, after [OpacityTexture.update]
    */
   fun accumulate(world: World, opacity: OpacityTexture) {
     // Use the opacity texture's snapshot, so the light and the opacity always describe the same region
@@ -85,10 +92,22 @@ class GpuLightTextureUpdater : Disposable {
     val maxX: WorldCoord = originX + widthBlocks - 1
     val maxY: WorldCoord = originY + heightBlocks - 1
 
+    // Before the comparison: a new framebuffer holds no light, so it clears accumulatedFrom
+    val target = ensureFrameBuffer(widthBlocks, heightBlocks)
+    val inputs = LightPassInputs(
+      worldVersion = opacity.lightInputsVersion,
+      intensityMapping = Settings.lightIntensityMapping,
+      occlusion = Settings.lightOcclusion,
+      intensityMultiplier = Settings.lightIntensityMultiplier,
+      colorEnergyCompensation = Settings.lightColorEnergyCompensation
+    )
+    if (inputs == accumulatedFrom && !Settings.gpuLightAlwaysAccumulate) return
+
     fboOriginX = originX
     fboOriginY = originY
     lightsInLastPass = 0
-    ensureFrameBuffer(widthBlocks, heightBlocks).use {
+    passCount++
+    target.use {
       // Alpha is the intensity channel, so it must start at 0 as well
       Gdx.gl.glClearColor(0f, 0f, 0f, 0f)
       Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
@@ -112,6 +131,7 @@ class GpuLightTextureUpdater : Disposable {
         flush()
       }
     }
+    accumulatedFrom = inputs
 
     // Leave the blend function as SpriteBatch expects it
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
@@ -130,6 +150,7 @@ class GpuLightTextureUpdater : Disposable {
     newFbo.colorBufferTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)
     projection.setToOrtho2D(0f, 0f, blockWidth.toFloat(), blockHeight.toFloat())
     fbo = newFbo
+    accumulatedFrom = null
     return newFbo
   }
 
@@ -255,6 +276,15 @@ class GpuLightTextureUpdater : Disposable {
     mesh.dispose()
     fbo = null
   }
+
+  /** Everything the light pass reads. The pass must be run again when any of these differ, so anything new it reads belongs here */
+  private data class LightPassInputs(
+    val worldVersion: Int,
+    val intensityMapping: Settings.LightIntensityMapping,
+    val occlusion: Boolean,
+    val intensityMultiplier: Float,
+    val colorEnergyCompensation: Boolean
+  )
 
   companion object {
     /** Index values are shorts: 8191 * 4 vertices = 32764 fits below Short.MAX_VALUE. Same limit as SpriteBatch */

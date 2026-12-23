@@ -6,6 +6,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import no.elg.infiniteBootleg.client.main.ClientMain
 import no.elg.infiniteBootleg.client.screens.HUDRenderer
+import no.elg.infiniteBootleg.client.util.logGraphicsInfo
 import no.elg.infiniteBootleg.client.world.render.ClientWorldRender
 import no.elg.infiniteBootleg.client.world.render.QueuedChunkRenderer
 import no.elg.infiniteBootleg.core.Settings
@@ -52,7 +53,7 @@ class LightBenchmark(private val worldRender: ClientWorldRender) {
 
   private class SectionMillis(val lightPass: Double, val chunkLayer: Double, val composite: Double, val frame: Double)
 
-  private class CaseResult(val frameTimes: FrameTimeStats, val queueMean: Double, val queueMax: Int, val lights: Int) {
+  private class CaseResult(val frameTimes: FrameTimeStats, val queueMean: Double, val queueMax: Int, val lights: Int, val lightPasses: Int) {
     var byQuery: SectionMillis? = null
     var byFinish: SectionMillis? = null
   }
@@ -77,6 +78,7 @@ class LightBenchmark(private val worldRender: ClientWorldRender) {
     var frameCount = 0
     var queueTotal = 0L
     var queueMax = 0
+    var lightPassesAtStageStart = 0
 
     var stressJob: Job? = null
 
@@ -171,7 +173,8 @@ class LightBenchmark(private val worldRender: ClientWorldRender) {
             frameTimes = FrameTimeStats(run.frameNanos, run.frameCount),
             queueMean = if (run.frameCount == 0) Double.NaN else run.queueTotal.toDouble() / run.frameCount,
             queueMax = run.queueMax,
-            lights = if (Settings.gpuLightingActive) worldRender.gpuLight.lightsInLastPass else 0
+            lights = if (Settings.gpuLightingActive) worldRender.gpuLight.lightsInLastPass else 0,
+            lightPasses = lightPassCount() - run.lightPassesAtStageStart
           )
           enter(run, Stage.GPU_QUERY, GpuTimingMode.QUERY, now)
         }
@@ -202,8 +205,11 @@ class LightBenchmark(private val worldRender: ClientWorldRender) {
     run.frameCount = 0
     run.queueTotal = 0L
     run.queueMax = 0
+    run.lightPassesAtStageStart = lightPassCount()
     worldRender.gpuTimers.mode = timing
   }
+
+  private fun lightPassCount(): Int = if (Settings.gpuLightingActive) worldRender.gpuLight.passCount else 0
 
   private fun beginCase(run: Run, now: Long) {
     val case = run.case
@@ -321,15 +327,21 @@ class LightBenchmark(private val worldRender: ClientWorldRender) {
   private fun report(run: Run) {
     val view = worldRender.chunksInView.snapshot()
     val graphics = Gdx.graphics
+    logGraphicsInfo()
     logger.info {
       "Light benchmark result. Light region ${view.horizontalLength} x ${view.verticalLength} chunks " +
         "(${view.horizontalLength * Chunk.CHUNK_SIZE} x ${view.verticalLength * Chunk.CHUNK_SIZE} blocks), " +
         "back buffer ${graphics.backBufferWidth} x ${graphics.backBufferHeight} px, MSAA asked for ${Settings.msaa}, " +
         "${run.stressBlocks.size} blocks toggled every $STRESS_TOGGLE_MILLIS ms under stress. " +
-        "Vsync and the FPS cap are back to the settings (vsync ${Settings.vsync}, cap ${Settings.foregroundFPS})"
+        "Vsync and the FPS cap are back to the settings (vsync ${Settings.vsync}, cap ${Settings.foregroundFPS}) " +
+        "Zoom ${worldRender.camera.zoom} chunks to render each frame ${Settings.chunksToRenderEachFrame}"
     }
-    logger.info { "Frame times with the GPU timers off. queue is the chunk render queue, lights the sources of one light pass" }
-    logger.info { String.format(Locale.ROOT, FRAME_ROW, "case", "frames", "fps", "mean ms", "p50 ms", "p95 ms", "p99 ms", "max ms", "queue avg", "queue max", "lights") }
+    logger.info {
+      "Frame times with the GPU timers off. queue is the chunk render queue, lights the sources of one light pass, passes how many of the frames ran a light pass"
+    }
+    logger.info {
+      String.format(Locale.ROOT, FRAME_ROW, "case", "frames", "fps", "mean ms", "p50 ms", "p95 ms", "p99 ms", "max ms", "queue avg", "queue max", "lights", "passes")
+    }
     for (case in Case.entries) {
       val result = run.results[case] ?: continue
       val stats = result.frameTimes
@@ -347,7 +359,8 @@ class LightBenchmark(private val worldRender: ClientWorldRender) {
           number(stats.maxMillis, 3),
           number(result.queueMean, 1),
           result.queueMax,
-          result.lights
+          result.lights,
+          result.lightPasses
         )
       }
     }
@@ -399,7 +412,7 @@ class LightBenchmark(private val worldRender: ClientWorldRender) {
     private const val P95 = 95
     private const val P99 = 99
 
-    private const val FRAME_ROW = "%-11s %7s %8s %8s %8s %8s %8s %8s %10s %10s %7s"
+    private const val FRAME_ROW = "%-11s %7s %8s %8s %8s %8s %8s %8s %10s %10s %7s %7s"
     private const val GPU_ROW = "%-11s | %12s %8s %10s %8s | %12s %8s %10s %8s"
   }
 }
