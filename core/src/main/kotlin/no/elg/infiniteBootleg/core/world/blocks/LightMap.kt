@@ -1,9 +1,7 @@
 package no.elg.infiniteBootleg.core.world.blocks
 
-import no.elg.infiniteBootleg.core.Settings
-
 /**
- * The light of a block, split into [BlockLight.LIGHT_RESOLUTION] x [BlockLight.LIGHT_RESOLUTION] (i.e., 2x2) sub-cells.
+ * The light of a block, split into [LIGHT_RESOLUTION] x [LIGHT_RESOLUTION] (i.e., 2x2) sub-cells.
  *
  * The sub-cell `x0y0` is the bottom left quarter of the block, `x1y1` the top right.
  */
@@ -33,23 +31,43 @@ value class LightMap(val x0y0: CellLight, val x0y1: CellLight, val x1y0: CellLig
     ).coerceIn(0f, 1f)
 
   /**
-   * @return This light mapped into `0f..1f` with the given tone mapping
+   * @return This light mapped into `0f..1f`
    */
-  fun toneMapped(toneMapping: Settings.LightToneMapping): LightMap =
-    LightMap(x0y0.toneMapped(toneMapping), x0y1.toneMapped(toneMapping), x1y0.toneMapped(toneMapping), x1y1.toneMapped(toneMapping))
+  fun toneMapped(): LightMap = LightMap(x0y0.toneMapped(), x0y1.toneMapped(), x1y0.toneMapped(), x1y1.toneMapped())
 
   companion object {
 
     /**
      * How bright a block is
      *
-     * The range is from [BlockLight.Companion.COMPLETE_DARKNESS] to [BlockLight.Companion.FULL_BRIGHTNESS]
+     * The range is from [COMPLETE_DARKNESS] to [FULL_BRIGHTNESS]
      */
     typealias Brightness = Float
+
+    /**
+     * Lower inclusive bound for brightness
+     *
+     * `0f`
+     */
+    const val COMPLETE_DARKNESS: Brightness = 0f
+
+    /**
+     * Upper inclusive bound for brightness
+     *
+     * `1f`
+     */
+    const val FULL_BRIGHTNESS: Brightness = 1f
+
+    /**
+     * How many sub-cells each block is split into along each axis. Fixed to 2, as [LightMap] holds exactly 2x2 [CellLight]s
+     */
+    const val LIGHT_RESOLUTION = 2
 
     private const val SUBCELLS = 4f
 
     val SKYLIGHT_LIGHT_MAP: LightMap = LightMap(CellLight.FULLY_LIT, CellLight.FULLY_LIT, CellLight.FULLY_LIT, CellLight.FULLY_LIT)
     val NO_LIGHTS_LIGHT_MAP: LightMap = LightMap(CellLight.DARK, CellLight.DARK, CellLight.DARK, CellLight.DARK)
+
+    fun centerOfSubcell(subcellCoordinate: Int): Double = ((1.0 / LIGHT_RESOLUTION) + subcellCoordinate.toDouble()) / LIGHT_RESOLUTION
   }
 }

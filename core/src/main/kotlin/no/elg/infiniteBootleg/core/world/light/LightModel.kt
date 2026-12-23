@@ -1,7 +1,6 @@
 package no.elg.infiniteBootleg.core.world.light
 
 import com.badlogic.gdx.graphics.Color
-import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.world.Material
 import no.elg.infiniteBootleg.core.world.world.World
 import kotlin.math.sqrt
@@ -26,36 +25,20 @@ object LightModel {
   /**
    * @param distSq Squared distance from the light source
    * @param maxDistance How far the light reaches, see [maxDistance]
-   * @return Light intensity in `0.0..1.0` at the given distance, using [Settings.lightIntensityMapping]
+   * @return Light intensity in `0.0..1.0` at the given distance
    */
-  fun intensity(distSq: Double, maxDistance: Float): Double =
-    when (Settings.lightIntensityMapping) {
-      // Linear falloff: 1.0 at source, 0.0 at maxDistance
-      Settings.LightIntensityMapping.LINEAR -> {
-        val t = (sqrt(distSq) / maxDistance).coerceIn(0.0, 1.0)
-        1.0 - t
-      }
-
-      // Smoothstep falloff: zero derivative at both ends, same brightness profile as linear
-      Settings.LightIntensityMapping.SMOOTH_FALLOFF_LINEAR_SPACE -> {
-        val t = (sqrt(distSq) / maxDistance).coerceIn(0.0, 1.0)
-        1.0 - t * t * (3.0 - 2.0 * t)
-      }
-
-      // Smoothstep in squared-distance space: bright for longer, fast falloff near edge, no sqrt needed
-      Settings.LightIntensityMapping.SMOOTH_FALLOFF_SQUARED_SPACE -> {
-        val maxDistSq = maxDistance * maxDistance
-        val tSq = (distSq / maxDistSq).coerceIn(0.0, 1.0)
-        1.0 - tSq * tSq * (3.0 - 2.0 * tSq)
-      }
-    }
+  fun intensity(distSq: Double, maxDistance: Float): Double {
+    // Smoothstep falloff: zero derivative at both ends, same brightness profile as linear
+    val t = (sqrt(distSq) / maxDistance).coerceIn(0.0, 1.0)
+    return 1.0 - t * t * (3.0 - 2.0 * t)
+  }
 
   /**
    * Compensate intensity so all tint colors produce equal total light energy as white
    */
   fun colorCompensation(tint: Color): Float {
     val tintSum = tint.r + tint.g + tint.b
-    return if (Settings.lightColorEnergyCompensation && tintSum > 0f) 3f / tintSum else 1f
+    return if (tintSum > 0f) 3f / tintSum else 1f
   }
 
   /**

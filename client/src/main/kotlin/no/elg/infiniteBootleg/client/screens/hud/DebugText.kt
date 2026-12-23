@@ -4,8 +4,6 @@ import com.badlogic.ashley.core.Entity
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import no.elg.infiniteBootleg.client.main.ClientMain
-import no.elg.infiniteBootleg.client.world.render.EntityRenderer.Companion.calcLightSubCell
-import no.elg.infiniteBootleg.client.world.render.QueuedChunkRenderer
 import no.elg.infiniteBootleg.client.world.textureRegion
 import no.elg.infiniteBootleg.client.world.world.ClientWorld
 import no.elg.infiniteBootleg.core.Settings
@@ -15,12 +13,12 @@ import no.elg.infiniteBootleg.core.util.chunkOffset
 import no.elg.infiniteBootleg.core.util.compactInt
 import no.elg.infiniteBootleg.core.util.fastIntFormat
 import no.elg.infiniteBootleg.core.util.toComponentsString
+import no.elg.infiniteBootleg.core.util.worldToBlock
 import no.elg.infiniteBootleg.core.util.worldToChunk
 import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.materialOrAir
-import no.elg.infiniteBootleg.core.world.blocks.LightMap.Companion.SKYLIGHT_LIGHT_MAP
+import no.elg.infiniteBootleg.core.world.blocks.LightMap
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
 import no.elg.infiniteBootleg.core.world.chunks.ChunkColumn.Companion.FeatureFlag
-import no.elg.infiniteBootleg.core.world.chunks.TexturedChunk
 import no.elg.infiniteBootleg.core.world.ecs.components.GroundedComponent.Companion.groundedComponentOrNull
 import no.elg.infiniteBootleg.core.world.ecs.components.NameComponent.Companion.idAndName
 import no.elg.infiniteBootleg.core.world.ecs.components.VelocityComponent.Companion.velocityComponent
@@ -36,7 +34,6 @@ object DebugText {
 
   private val dotFourFormat = DecimalFormat("0.0000")
   private val cellColor = Color()
-  private val queryCellColor = Color()
   private val gpuCellColor = Color()
 
   fun fpsString(sb: StringBuilder, world: ClientWorld?) {
@@ -48,64 +45,28 @@ object DebugText {
   }
 
   fun lights(sb: StringBuilder, world: ClientWorld, mouseBlockX: Int, mouseBlockY: Int) {
-    val localX = mouseBlockX.chunkOffset()
-    val localY = mouseBlockY.chunkOffset()
-
-    val rawX = calcLightSubCell(ClientMain.inst().mouseLocator.mouseWorldX)
-    val rawY = calcLightSubCell(ClientMain.inst().mouseLocator.mouseWorldY)
+    val rawX = lightSubcell(ClientMain.inst().mouseLocator.mouseWorldX)
+    val rawY = lightSubcell(ClientMain.inst().mouseLocator.mouseWorldY)
 
     val chunk = world.getChunk(compactInt(mouseBlockX.worldToChunk(), mouseBlockY.worldToChunk()), false)
-    val blockLight = chunk?.getBlockLight(localX, localY)
-
-    val isLit = blockLight?.isLit ?: "maybe"
-    val skylight = blockLight?.isSkylight ?: "maybe"
-    val usingSkyArr = blockLight?.lightMap == SKYLIGHT_LIGHT_MAP
-    val usingNoLigArr = blockLight?.lightMap == NO_LIGHTS_LIGHT_MAP
-    val avg = blockLight?.averageBrightness ?: Float.NaN
-    blockLight?.lightMap?.get(rawX, rawY)?.also { cellLight ->
-      cellColor.r = cellLight.r
-      cellColor.g = cellLight.g
-      cellColor.b = cellLight.b
-    }
     val lightSourcesInChunk = chunk?.lightSources?.size ?: -1
 
-    // The same light calculated by the on-demand query, should match the legacy block light above
-    val queryLightMap = world.lightQuery.sample(mouseBlockX, mouseBlockY)
-    val queryCellLight = queryLightMap[rawX, rawY]
-    queryCellColor.set(queryCellLight.r, queryCellLight.g, queryCellLight.b, 1f)
-    val queryAvg = queryLightMap.averageBrightness()
+    val skylight = world.lightQuery.isAboveTopBlock(mouseBlockX, mouseBlockY)
+    val lightMap = world.lightQuery.sample(mouseBlockX, mouseBlockY)
+    val cellLight = lightMap[rawX, rawY]
+    cellColor.set(cellLight.r, cellLight.g, cellLight.b, 1f)
+    val avg = lightMap.averageBrightness()
+    val isLit = avg > LightMap.COMPLETE_DARKNESS
 
-    val gpu = gpuLight(world, mouseBlockX, mouseBlockY, rawX, rawY, queryAvg)
+    val gpu = gpuLight(world, mouseBlockX, mouseBlockY, rawX, rawY, avg)
 
-    val format =
-      "lit? %-5s (darkness arr? %-5s) sky? %-5s (sky arr? %-5s) avg brt %1.3f sub-cell[%1d, %1d] c %s tm %s im %s cec %-5s outline %s @%.2f chunk lights %d | query avg brt %1.3f c %s | %s"
-    sb.append(
-      String.format(
-        format,
-        isLit,
-        usingNoLigArr,
-        skylight,
-        usingSkyArr,
-        avg,
-        rawX,
-        rawY,
-        cellColor.toString(),
-        Settings.lightToneMapping.name,
-        Settings.lightIntensityMapping.name,
-        Settings.lightColorEnergyCompensation,
-        Settings.outlineFunc,
-        Settings.outlineHighlightPercent,
-        lightSourcesInChunk,
-        queryAvg,
-        queryCellColor.toString(),
-        gpu
-      )
-    )
+    val format = "lit? %-5s sky? %-5s avg brt %1.3f sub-cell[%1d, %1d] c %s chunk lights %d | %s"
+    sb.append(String.format(format, isLit, skylight, avg, rawX, rawY, cellColor.toString(), lightSourcesInChunk, gpu))
   }
 
-  /**
-   * The light the GPU drew, read back and tone mapped on the CPU like the resolve pass does. Should match the query, up to the precision of the 16-bit float framebuffer
-   */
+  private fun lightSubcell(coord: Float): Int = ((coord - coord.worldToBlock()) * LightMap.LIGHT_RESOLUTION).toInt()
+
+  /** Should match the query, up to the precision of the 16-bit float framebuffer */
   private fun gpuLight(
     world: ClientWorld,
     worldX: WorldCoord,
@@ -114,13 +75,13 @@ object DebugText {
     subcellY: Int,
     queryAvg: Float
   ): String {
-    if (!Settings.gpuLightingActive) return "gpu off"
+    if (!Settings.renderLight) return "gpu off"
     val render = world.render
     val isSky = render.blockRegion.isSky(worldX, worldY) ?: return "gpu outside region"
     val lightMap = if (isSky) {
-      SKYLIGHT_LIGHT_MAP
+      LightMap.SKYLIGHT_LIGHT_MAP
     } else {
-      render.gpuLight.readRawLightMap(worldX, worldY)?.toneMapped(Settings.lightToneMapping) ?: return "gpu outside region"
+      render.gpuLight.readRawLightMap(worldX, worldY)?.toneMapped() ?: return "gpu outside region"
     }
     val cellLight = lightMap[subcellX, subcellY]
     gpuCellColor.set(cellLight.r, cellLight.g, cellLight.b, 1f)
@@ -167,11 +128,10 @@ object DebugText {
       val modified = pc.shouldSave()
       val allowUnloading = pc.allowedToUnload
       val skychunk = cc.isChunkAboveTopBlock(chunkY)
-      val hasTexture = (pc as? TexturedChunk)?.hasTexture() ?: false
-      val format = "chunk (% 4d,% 4d) [top/solid/light % 3d/% 3d/% 3d]: type: %-9.9s|noise % .2f|gheight % .3f|all air?%-5b|can unload?%-5b|sky?%-5b|modified?%-5b|has texture?%-5b"
+      val format = "chunk (% 4d,% 4d) [top/solid/light % 3d/% 3d/% 3d]: type: %-9.9s|noise % .2f|gheight % .3f|all air?%-5b|can unload?%-5b|sky?%-5b|modified?%-5b"
       sb.append(
         String.format(
-          format, chunkX, chunkY, topBlock, topBlockSolid, topBlockLight, biome::class.simpleName, biomeHeight, rawHeight, allAir, allowUnloading, skychunk, modified, hasTexture
+          format, chunkX, chunkY, topBlock, topBlockSolid, topBlockLight, biome::class.simpleName, biomeHeight, rawHeight, allAir, allowUnloading, skychunk, modified
         )
       )
     }
@@ -251,8 +211,7 @@ object DebugText {
     builder.append("Chunk reads/writes: ").append(world.chunkReads.get()).append(" / ").append(world.chunkWrites.get()).append(" | active listeners: ")
       .append(EventManager.activeListeners.get()).append(", added/removed ").append(EventManager.registeredListeners.get()).append(" / ")
       .append(EventManager.unregisteredListeners.get()).append(", active 1sh: ").append(EventManager.activeOneTimeRefListeners.get()).append(" | Dispatched events: ")
-      .append(EventManager.dispatchedEvents.get()).append(" listened to: ").append(EventManager.listenerListenedToEvent.get()).appendLine().append(" > Chunk Rdr Q: ")
-      .append(QueuedChunkRenderer.chunksInRenderQueue).append(" | Chunk size avg: ")
+      .append(EventManager.dispatchedEvents.get()).append(" listened to: ").append(EventManager.listenerListenedToEvent.get()).appendLine().append(" > Chunk size avg: ")
       .append((World.CHUNK_ADDED_THREAD_LOCAL.get() - World.CHUNK_REMOVED_THREAD_LOCAL.get()) / World.CHUNK_THREAD_LOCAL.get())
   }
 

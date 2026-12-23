@@ -5,9 +5,7 @@ import no.elg.infiniteBootleg.core.util.WorldCoord
 import kotlin.math.max
 import kotlin.math.min
 
-/**
- * An area of blocks in world coordinates. The max coordinates are exclusive
- */
+/** The max coordinates are exclusive */
 data class BlockRect(val minX: WorldCoord, val minY: WorldCoord, val maxX: WorldCoord, val maxY: WorldCoord) {
 
   val width: BlockUnit get() = maxX - minX
@@ -24,7 +22,7 @@ data class BlockRect(val minX: WorldCoord, val minY: WorldCoord, val maxX: World
   /** Empty when the two do not overlap, check [isEmpty] */
   fun intersect(other: BlockRect): BlockRect = BlockRect(max(minX, other.minX), max(minY, other.minY), min(maxX, other.maxX), min(maxY, other.maxY))
 
-  /** @return What is left of this without the part [other] covers, as areas that do not overlap */
+  /** @return Areas that do not overlap */
   operator fun minus(other: BlockRect): List<BlockRect> {
     val covered = intersect(other)
     if (covered.isEmpty) return if (isEmpty) emptyList() else listOf(this)

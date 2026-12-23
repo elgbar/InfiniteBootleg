@@ -4,12 +4,11 @@
 
 const int HALF = BLOCK_PIXELS / 2;
 const int LAST = BLOCK_PIXELS - 1;
+const float OUTLINE_STRENGTH = 25.0 / 255.0;
 
 uniform sampler2DArray u_images;
-uniform sampler2D u_light;       // from light_resolve, 2x2 texels per block, same region as u_blocks
+uniform sampler2D u_light;
 uniform int u_lit;
-uniform int u_outlineFunc;       // Settings.outlineFunc.ordinal
-uniform float u_outlineStrength;
 
 in vec2 v_pixel;
 out vec4 fragColor;
@@ -35,7 +34,6 @@ bool isSolidAt(ivec2 pixel) {
   return isSolid(texel) && !isCutAway(inside & LAST, shape(texel));
 }
 
-// How many outlines cross this pixel. They are blended one by one, so a corner is not the same as an edge
 int outlineCount(ivec2 pixel) {
   if (!isSolidAt(pixel)) return 0;
   int count = 0;
@@ -44,15 +42,6 @@ int outlineCount(ivec2 pixel) {
   if (!isSolidAt(pixel - ivec2(0, 1))) count++;
   if (!isSolidAt(pixel - ivec2(1, 0))) count++;
   return count;
-}
-
-// What glBlendEquation does with GL_ONE, GL_ONE and the outline as the source
-vec3 blendOutline(vec3 outline, vec3 color) {
-  if (u_outlineFunc == 0) return min(outline + color, 1.0);
-  if (u_outlineFunc == 1) return max(outline - color, 0.0);
-  if (u_outlineFunc == 2) return max(color - outline, 0.0);
-  if (u_outlineFunc == 3) return min(outline, color);
-  return max(outline, color);
 }
 
 void main() {
@@ -77,8 +66,9 @@ void main() {
 
   int outlines = outlineCount(pixel);
   if (outlines > 0) {
-    vec3 outline = image(p, CAVE_LAYER).rgb * u_outlineStrength;
-    for (int i = 0; i < outlines; i++) color = blendOutline(outline, color);
+    vec3 outline = image(p, CAVE_LAYER).rgb * OUTLINE_STRENGTH;
+    // Once per side: subtracting twice is not the same as subtracting once, and gives the corners their look
+    for (int i = 0; i < outlines; i++) color = max(outline - color, 0.0);
   }
 
   if (u_lit == 1) color *= texelFetch(u_light, min(pixel / LIGHT_CELL_PIXELS, textureSize(u_light, 0) - 1), 0).rgb;

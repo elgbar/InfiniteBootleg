@@ -33,7 +33,7 @@ class EntityMarkerBlock(override val chunk: Chunk, override val localX: LocalCoo
 
   fun removeEntityMarker() {
     if (world.isValid) {
-      remove(updateTexture = false, sendUpdatePacket = false)
+      remove(sendUpdatePacket = false)
     }
   }
 

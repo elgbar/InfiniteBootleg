@@ -18,9 +18,6 @@ import no.elg.infiniteBootleg.client.screens.SelectWorldScreen.loadSingleplayerW
 import no.elg.infiniteBootleg.client.screens.WorldScreen
 import no.elg.infiniteBootleg.client.world.render.light.GpuTimingMode
 import no.elg.infiniteBootleg.client.world.render.light.LightParityCheck
-import no.elg.infiniteBootleg.client.world.render.light.applyLightRendererToChunks
-import no.elg.infiniteBootleg.client.world.render.light.redrawChunkTextures
-import no.elg.infiniteBootleg.client.world.render.tile.TileParityCheck
 import no.elg.infiniteBootleg.client.world.world.ClientWorld
 import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.console.AuthoritativeOnly
@@ -242,36 +239,16 @@ class ClientCommands : CommonCommands() {
   @ConsoleDoc(description = "Toggle rendering of lights")
   fun lights() {
     Settings.renderLight = !Settings.renderLight
-    val world = world ?: return
-
-    world.readChunks { readableChunks ->
-      readableChunks.values.forEach {
-        if (Settings.legacyLightingActive) {
-          it.updateAllBlockLights()
-        }
-        it.dirty()
-      }
-    }
     logger.info {
       "Lighting is now ${Settings.renderLight.toAbled()}"
     }
   }
 
-  @ConsoleDoc(description = "Toggle between the CPU (legacy, per block) and the GPU light renderer")
-  fun lightRenderer() {
-    Settings.lightRenderer = when (Settings.lightRenderer) {
-      Settings.LightRenderer.CPU -> Settings.LightRenderer.GPU
-      Settings.LightRenderer.GPU -> Settings.LightRenderer.CPU
-    }
-    world?.applyLightRendererToChunks()
-    logger.info { "Light renderer is now ${Settings.lightRenderer}" }
-  }
-
   @CmdArgNames("seconds", "columns")
   @ConsoleDoc(
-    description = "Measure frame times with the CPU and the GPU light renderer, in a still scene and while blocks are placed and removed at the surface. " +
+    description = "Measure frame times in a still scene, and while blocks are placed and removed in the middle of the screen. " +
       "Turns vsync, the FPS cap, the HUD and the console off while it runs. Run it again to cancel",
-    paramDescriptions = ["Seconds to measure each case, default 5", "Surface columns to place blocks in under stress, 0 for none, default 16"]
+    paramDescriptions = ["Seconds to measure each case, default 5", "Columns to place blocks in under stress, 0 for none, default 16"]
   )
   @CallOnThreadyType(ExecutionThread.RENDER)
   fun lightBench(seconds: Float = 5f, columns: Int = 16) {
@@ -303,24 +280,9 @@ class ClientCommands : CommonCommands() {
     LightParityCheck.start(world)
   }
 
-  @ConsoleDoc(description = "Compare the blocks drawn from data with the chunk textures, pixel by pixel and without light, for every loaded chunk in view")
-  @CallOnThreadyType(ExecutionThread.RENDER)
-  fun tileParity() {
-    val world = clientWorld ?: return
-    TileParityCheck.run(world.render)
-  }
-
-  @ConsoleDoc(description = "Toggle between drawing the blocks from data and from chunk textures. The CPU light renderer always uses chunk textures")
-  @CallOnThreadyType(ExecutionThread.RENDER)
-  fun blockData() {
-    Settings.drawBlocksFromData = !Settings.drawBlocksFromData
-    world?.redrawChunkTextures()
-    logger.info { "Drawing blocks from data is now ${Settings.drawBlocksFromData.toAbled()}" }
-  }
-
   @CmdArgNames("mode")
   @ConsoleDoc(
-    description = "Log how long the GPU spends on the light pass, the chunk layer and the light composite, once a second",
+    description = "Log how long the GPU spends on the light pass and the block layer, once a second",
     paramDescriptions = ["off, query (the GPU's own timer, read a frame later) or finish (glFinish around each section, which slows the frame down)"]
   )
   @CallOnThreadyType(ExecutionThread.RENDER)
@@ -465,29 +427,6 @@ class ClientCommands : CommonCommands() {
     logger.info { "Debug rendering of chunks is now ${Settings.renderChunkBounds.toAbled()}" }
   }
 
-  @ConsoleDoc(description = "Toggles debug rendering of chunk updates")
-  fun debChuUpd() {
-    Settings.renderChunkUpdates = !Settings.renderChunkUpdates
-    logger.info { "Debug rendering of chunk updates is now ${Settings.renderChunkUpdates.toAbled()}" }
-  }
-
-  @ConsoleDoc(description = "Toggles debug rendering of block light updates")
-  fun debLitUpd() {
-    Settings.renderBlockLightUpdates = !Settings.renderBlockLightUpdates
-    logger.info { "Debug rendering of block light updates is now ${Settings.renderBlockLightUpdates.toAbled()}" }
-  }
-
-  @ConsoleDoc(description = "Toggles debug rendering of entity lighting")
-  fun debEntLit() {
-    Settings.debugEntityLight = !Settings.debugEntityLight
-    logger.info {
-      "Debug rendering of entity light is now ${Settings.debugEntityLight.toAbled()}"
-    }
-    if (Settings.debugEntityLight) {
-      logger.info { "A white box is rendered over the block each entity source their brightness from" }
-    }
-  }
-
   @ConsoleDoc(description = "Toggles debug rendering of block lighting")
   fun debBlkLit() {
     Settings.debugBlockLight = !Settings.debugBlockLight
@@ -506,7 +445,7 @@ class ClientCommands : CommonCommands() {
       "Debug rendering of the GPU light opacity texture is now ${Settings.debugGpuLightOpacity.toAbled()}"
     }
     if (Settings.debugGpuLightOpacity) {
-      logger.info { "Red is how much light each block blocks and green is open sky. Only visible with the GPU light renderer (see the lightRenderer command)" }
+      logger.info { "Red is how much light each block blocks and green is open sky. Only visible when lights are rendered (see the lights command)" }
     }
   }
 
@@ -518,7 +457,7 @@ class ClientCommands : CommonCommands() {
     }
     if (Settings.debugGpuLightAccumulation) {
       logger.info {
-        "Black is no light, light above 1 is clipped to white. Open sky is skipped (black), the composite lights it fully. Only visible with the GPU light renderer (see the lightRenderer command)"
+        "Black is no light, light above 1 is clipped to white. Open sky is skipped (black), as it is always fully lit. Only visible when lights are rendered (see the lights command)"
       }
     }
   }
@@ -814,18 +753,18 @@ class ClientCommands : CommonCommands() {
 
   fun torchTest(delayMillis: Long = 50) =
     matTest(delayMillis) { world, x, y ->
-      world.setBlock(x, y, Material.Sand, prioritize = true)
-      world.setBlock(x, y - 10, Material.Torch, prioritize = true)
+      world.setBlock(x, y, Material.Sand)
+      world.setBlock(x, y - 10, Material.Torch)
     }
 
   fun sandTest(delayMillis: Long = 50) =
     matTest(delayMillis) { world, x, y ->
-      world.setBlock(x, y, Material.Sand, prioritize = true)
+      world.setBlock(x, y, Material.Sand)
     }
 
   fun airTest(delayMillis: Long = 50) =
     matTest(delayMillis) { world, x, y ->
-      world.removeBlock(x, y, prioritize = true)
+      world.removeBlock(x, y)
     }
 
   @ConsoleDoc(
@@ -991,7 +930,7 @@ class ClientCommands : CommonCommands() {
       logger.error { "Failed to create $material block at ${stringifyCompactLoc(x, y)}" }
       return
     }
-    chunk.setBlock(localX, localY, block, updateTexture = true, prioritize = true, sendUpdatePacket = true)
+    chunk.setBlock(localX, localY, block, sendUpdatePacket = true)
     logger.info { "Placed $material with shape $rawShape at ${stringifyCompactLoc(x, y)}" }
   }
 }

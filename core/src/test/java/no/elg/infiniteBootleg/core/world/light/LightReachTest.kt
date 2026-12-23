@@ -11,13 +11,15 @@ class LightReachTest {
   @Test
   @DisplayName("a changed block reaches the light radius in every direction")
   fun blockReach() {
-    assertEquals(BlockRect(-5, -8, 26, 23), LightReach.ofBlock(10, 7))
+    val expected = BlockRect(10 - LightReach.RADIUS, 7 - LightReach.RADIUS, 11 + LightReach.RADIUS, 8 + LightReach.RADIUS)
+    assertEquals(expected, LightReach.ofBlock(10, 7))
   }
 
   @Test
   @DisplayName("a moved top block reaches the sources of both neighbouring columns, from above the lowest top to above the highest")
   fun topBlockReach() {
-    assertEquals(BlockRect(-6, 6, 27, 47), LightReach.ofTopBlock(10, 20, 30))
+    val expected = BlockRect(9 - LightReach.RADIUS, 21 - LightReach.RADIUS, 12 + LightReach.RADIUS, 32 + LightReach.RADIUS)
+    assertEquals(expected, LightReach.ofTopBlock(10, 20, 30))
   }
 
   @Test

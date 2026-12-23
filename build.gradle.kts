@@ -137,6 +137,8 @@ subprojects {
     }
     jvmArgs = listOf(
       "--enable-preview",
+      // MockK cannot mock classes that are not serializable without this since JDK 28
+      "-Djdk.reflect.allowNonSerializableConstruction=true",
       "--add-opens", "java.base/jdk.internal.loader=ALL-UNNAMED",
       "--add-opens", "java.xml/jdk.xml.internal=ALL-UNNAMED",
       "--add-opens", "java.base/java.lang=ALL-UNNAMED",

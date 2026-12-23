@@ -67,7 +67,6 @@ interface Block :
     const val BLOCK_TEXTURE_SIZE = 16
 
     const val BLOCK_TEXTURE_SIZE_F = BLOCK_TEXTURE_SIZE.toFloat()
-    const val HALF_BLOCK_TEXTURE_SIZE_F = BLOCK_TEXTURE_SIZE_F * 0.5f
 
     inline val Block.compactWorldLoc: Long get() = compactInt(worldX, worldY)
     inline val Block.worldX: WorldCoord get() = chunk.chunkX.chunkToWorld(localX)
@@ -92,16 +91,10 @@ interface Block :
      *
      * @return The valid chunk of this block
      */
-    fun Block.remove(updateTexture: Boolean = true, prioritize: Boolean = false, sendUpdatePacket: Boolean = true): Chunk? {
+    fun Block.remove(sendUpdatePacket: Boolean = true): Chunk? {
       val validChunk = this.validChunk ?: return null
       if (validChunk.getRawBlock(localX, localY) === this) {
-        validChunk.removeBlock(
-          localX = localX,
-          localY = localY,
-          updateTexture = updateTexture,
-          prioritize = prioritize,
-          sendUpdatePacket = sendUpdatePacket
-        )
+        validChunk.removeBlock(localX = localX, localY = localY, sendUpdatePacket = sendUpdatePacket)
         return validChunk
       }
       return null
@@ -110,9 +103,9 @@ interface Block :
     /**
      * Remove this block by setting it to air, done asynchronous
      */
-    fun Block.removeAsync(updateTexture: Boolean = true, prioritize: Boolean = false, sendUpdatePacket: Boolean = true, postRemove: () -> Unit = {}) {
+    fun Block.removeAsync(sendUpdatePacket: Boolean = true, postRemove: () -> Unit = {}) {
       launchOnAsyncSuspendable {
-        remove(updateTexture, prioritize, sendUpdatePacket)
+        remove(sendUpdatePacket)
         postRemove()
       }
     }

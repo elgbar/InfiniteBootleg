@@ -3,8 +3,8 @@ package no.elg.infiniteBootleg.client.world.render.tile
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import no.elg.infiniteBootleg.core.world.blocks.Block
-import no.elg.infiniteBootleg.core.world.blocks.BlockLight
 import no.elg.infiniteBootleg.core.world.blocks.BlockShape
+import no.elg.infiniteBootleg.core.world.blocks.LightMap
 
 object WorldShaders {
 
@@ -12,7 +12,6 @@ object WorldShaders {
   private const val GENERATED_CONSTANTS = "generated_constants.glsl"
   private val INCLUDE = Regex("""^#include "(.+)"$""", RegexOption.MULTILINE)
 
-  /** GLSL has no include of its own, so `#include "file"` lines are replaced with the file here */
   internal fun resolveIncludes(source: String, read: (String) -> String): String = INCLUDE.replace(source) { match -> read(match.groupValues[1]) }
 
   private fun read(file: String): String =
@@ -42,8 +41,8 @@ object WorldShaders {
       "CAVE_LAYER" to BlockImages.CAVE_LAYER,
       "MAX_OPACITIES" to BlockTexel.MAX_OPACITIES,
       "BLOCK_PIXELS" to Block.BLOCK_TEXTURE_SIZE,
-      "LIGHT_RESOLUTION" to BlockLight.LIGHT_RESOLUTION,
-      "LIGHT_CELL_PIXELS" to Block.BLOCK_TEXTURE_SIZE / BlockLight.LIGHT_RESOLUTION
+      "LIGHT_RESOLUTION" to LightMap.LIGHT_RESOLUTION,
+      "LIGHT_CELL_PIXELS" to Block.BLOCK_TEXTURE_SIZE / LightMap.LIGHT_RESOLUTION
     )
     return (uints.map { (name, value) -> "const uint $name = ${value}u;" } + ints.map { (name, value) -> "const int $name = $value;" }).joinToString("\n")
   }

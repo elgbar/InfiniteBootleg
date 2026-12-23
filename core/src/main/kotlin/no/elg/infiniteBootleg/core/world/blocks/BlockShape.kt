@@ -26,23 +26,6 @@ enum class BlockShape {
 
   val isStair: Boolean get() = this != FULL
 
-  /**
-   * Whether the sub-cell at [rx], [ry] (with [resolution] sub-cells per side, origin bottom-left)
-   * lies in the air quadrant. Used by the renderer to skip drawing the foreground texture there.
-   */
-  fun isInAirQuadrant(rx: Int, ry: Int, resolution: Int): Boolean {
-    val half = resolution / 2
-    val rightHalf = rx >= half
-    val topHalf = ry >= half
-    return when (this) {
-      FULL -> false
-      STAIR_NE -> topHalf && rightHalf
-      STAIR_NW -> topHalf && !rightHalf
-      STAIR_SE -> !topHalf && rightHalf
-      STAIR_SW -> !topHalf && !rightHalf
-    }
-  }
-
   fun toProto(): ProtoWorld.BlockShape =
     when (this) {
       FULL -> ProtoWorld.BlockShape.FULL

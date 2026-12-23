@@ -147,7 +147,7 @@ class PerlinChunkGenerator(override val seed: Long) :
         cheese > CHEESE_CAVE_CREATION_THRESHOLD / depthModifier ||
         greatHall > SNAKE_CAVE_CREATION_THRESHOLD / depthModifier
       ) {
-        chunk.removeBlock(localX, localY, updateTexture = false, sendUpdatePacket = false)
+        chunk.removeBlock(localX, localY, sendUpdatePacket = false)
       }
     }
   }

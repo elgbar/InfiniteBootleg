@@ -25,8 +25,8 @@ import no.elg.infiniteBootleg.client.screens.NoopScreen
 import no.elg.infiniteBootleg.client.screens.ScreenRenderer
 import no.elg.infiniteBootleg.client.screens.WorldScreen
 import no.elg.infiniteBootleg.client.util.logGraphicsInfo
-import no.elg.infiniteBootleg.client.world.chunks.TexturedChunkImpl
-import no.elg.infiniteBootleg.client.world.generator.chunk.TexturedChunkFactory
+import no.elg.infiniteBootleg.client.world.chunks.ViewableChunkImpl
+import no.elg.infiniteBootleg.client.world.generator.chunk.ViewableChunkFactory
 import no.elg.infiniteBootleg.client.world.world.ClientWorld
 import no.elg.infiniteBootleg.client.world.world.ServerClientWorld
 import no.elg.infiniteBootleg.client.world.world.SinglePlayerWorld
@@ -53,7 +53,7 @@ class ClientMain(progArgs: ProgramArgs, startTime: Instant, config: Lwjgl3Applic
 
   override val packetSender: ClientPacketSender get() = ClientPacketSender
 
-  override val chunkFactory: ChunkFactory<TexturedChunkImpl> = TexturedChunkFactory()
+  override val chunkFactory: ChunkFactory<ViewableChunkImpl> = ViewableChunkFactory()
 
   lateinit var screenRenderer: ScreenRenderer
     private set

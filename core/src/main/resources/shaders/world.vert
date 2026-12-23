@@ -1,10 +1,10 @@
 #version 330 core
 
-uniform mat4 u_projTrans;    // the camera
-uniform vec2 u_regionOrigin; // bottom left corner of the region, world pixels
+uniform mat4 u_projTrans;
+uniform vec2 u_regionOrigin; // world pixels
 uniform vec2 u_regionSize;   // world pixels
 
-in vec2 a_position;          // corner of the region, 0..1
+in vec2 a_position;
 out vec2 v_pixel;            // relative to the region: small numbers keep their precision far from the world origin
 
 void main() {

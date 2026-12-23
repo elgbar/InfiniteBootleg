@@ -24,7 +24,7 @@ class ForestGenerator(override val seed: Long, private val cutoff: Double) : Fea
   private fun createTree(world: World, worldX: WorldCoord, worldY: WorldCoord) {
     val treeHeight = shouldGenerateTreeNoise.getNoisePositive(worldX, worldY, 1, MAX_TREE_HEIGHT).coerceAtLeast(MIN_TREE_HEIGHT).roundToInt()
     val locs = World.getLocationsAABBFromCorner(worldX.toDouble(), worldY.toDouble() + treeHeight, 0.0, treeHeight.toDouble())
-    Material.BirchTrunk.createBlocks(world, locs, prioritize = false, allowOverwriteNonAir = true)
+    Material.BirchTrunk.createBlocks(world, locs, allowOverwriteNonAir = true)
 
     val leavesRadius = shouldGenerateTreeNoise.getNoisePositive(worldX, worldY, 2, MAX_PRIMARY_LEAVES_RADIUS).coerceAtLeast(MIN_PRIMARY_LEAVES_RADIUS)
     generateLeavesBlob(world, worldX, worldY + treeHeight, leavesRadius)
@@ -42,7 +42,7 @@ class ForestGenerator(override val seed: Long, private val cutoff: Double) : Fea
 
   private fun generateLeavesBlob(world: World, worldX: WorldCoord, worldY: WorldCoord, radius: Double) {
     val leaves = World.getLocationsWithin(worldX, worldY, radius)
-    Material.BirchLeaves.createBlocks(world, leaves, false)
+    Material.BirchLeaves.createBlocks(world, leaves)
   }
 
   companion object {

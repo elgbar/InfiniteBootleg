@@ -4,9 +4,7 @@
 
 const float LIGHT_CELL_SIZE = 1.0 / float(LIGHT_RESOLUTION);
 
-uniform float u_opacities[MAX_OPACITIES];  // BlockImages.opacities, indexed by opacityIndex
-uniform int u_intensityMapping;  // Settings.lightIntensityMapping.ordinal: 0 LINEAR, 1 SMOOTH_FALLOFF_LINEAR_SPACE, 2 SMOOTH_FALLOFF_SQUARED_SPACE
-uniform int u_occlusion;         // 1 when Settings.lightOcclusion
+uniform float u_opacities[MAX_OPACITIES];
 
 flat in vec2 v_lightPos;
 flat in vec3 v_tint;
@@ -18,22 +16,9 @@ out vec4 fragColor;
 
 float intensity(float distSq, float maxDistance) {
   /* port LightModel.intensity */
-  if (u_intensityMapping == 0){
-    //Settings.LightIntensityMapping.LINEAR
-    // Linear falloff: 1.0 at source, 0.0 at maxDistance
-    return 1.0 - clamp(sqrt(distSq) / maxDistance, 0.0, 1.0);
-  } else if (u_intensityMapping == 1){
-    //Settings.LightIntensityMapping.SMOOTH_FALLOFF_LINEAR_SPACE
-    // Smoothstep falloff: zero derivative at both ends, same brightness profile as linear
-    float t = clamp(sqrt(distSq) / maxDistance, 0.0, 1.0);
-    return 1.0 - t * t * (3.0 - 2.0 * t);
-  } else {
-    // Settings.LightIntensityMapping.SMOOTH_FALLOFF_SQUARED_SPACE
-    // Smoothstep in squared-distance space: bright for longer, fast falloff near edge, no sqrt needed
-    float maxDistSq = maxDistance * maxDistance;
-    float tSq = clamp(distSq / maxDistSq, 0.0, 1.0);
-    return 1.0 - tSq * tSq * (3.0 - 2.0 * tSq);
-  }
+  // Smoothstep falloff: zero derivative at both ends, same brightness profile as linear
+  float t = clamp(sqrt(distSq) / maxDistance, 0.0, 1.0);
+  return 1.0 - t * t * (3.0 - 2.0 * t);
 }
 
 float stepTransmittance(float opacity, float opacityNormalizer) { return 1.0f - opacity * opacityNormalizer; }
@@ -106,13 +91,12 @@ float rayAttenuation(vec2 src, vec2 dst) {
 
 void main() {
   vec2 cell = gl_FragCoord.xy / float(LIGHT_RESOLUTION); // centre of this subcell, region block units
-  // Open sky is always fully lit by light_resolve (like SKYLIGHT_LIGHT_MAP on the CPU), so do not spend a ray on it.
-  // ivec2(cell) is the block of this subcell, as cell is never negative
+  // light_resolve lights open sky fully, so do not spend a ray on it
   if (isSky(blockTexel(ivec2(cell)))) discard;
   vec2 d = cell - v_lightPos;
   float falloff = intensity(dot(d, d), v_maxDistance);
   if (falloff <= 0.0) discard;
-  float attenuation = u_occlusion == 1 ? rayAttenuation(v_lightPos, cell) : 1.0;
+  float attenuation = rayAttenuation(v_lightPos, cell);
   if (attenuation <= 0.0) discard;
   float i = falloff * v_scale * attenuation;
   fragColor = vec4(v_tint * i, i);

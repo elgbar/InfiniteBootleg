@@ -3,15 +3,10 @@ package no.elg.infiniteBootleg.core.world.chunks
 import com.badlogic.ashley.core.Entity
 import com.badlogic.gdx.box2d.structs.b2BodyId
 import io.github.oshai.kotlinlogging.KotlinLogging
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.events.BlockChangedEvent
 import no.elg.infiniteBootleg.core.events.api.EventManager
-import no.elg.infiniteBootleg.core.events.chunks.ChunkLightChangedEvent
 import no.elg.infiniteBootleg.core.events.chunks.ChunkUnloadedEvent
 import no.elg.infiniteBootleg.core.exceptions.checkChunkCorrupt
 import no.elg.infiniteBootleg.core.main.Main
@@ -20,19 +15,13 @@ import no.elg.infiniteBootleg.core.net.serverBoundBlockUpdate
 import no.elg.infiniteBootleg.core.util.ChunkCompactLoc
 import no.elg.infiniteBootleg.core.util.ChunkCoord
 import no.elg.infiniteBootleg.core.util.LocalCoord
-import no.elg.infiniteBootleg.core.util.WorldCompactLocArray
 import no.elg.infiniteBootleg.core.util.WorldCoord
 import no.elg.infiniteBootleg.core.util.chunkOffset
 import no.elg.infiniteBootleg.core.util.chunkToWorld
 import no.elg.infiniteBootleg.core.util.compactInt
-import no.elg.infiniteBootleg.core.util.component1
-import no.elg.infiniteBootleg.core.util.component2
-import no.elg.infiniteBootleg.core.util.decompactLocX
-import no.elg.infiniteBootleg.core.util.dst2
 import no.elg.infiniteBootleg.core.util.isAir
 import no.elg.infiniteBootleg.core.util.isInsideChunk
 import no.elg.infiniteBootleg.core.util.launchOnAsyncSuspendable
-import no.elg.infiniteBootleg.core.util.launchOnMultithreadedAsyncSuspendable
 import no.elg.infiniteBootleg.core.util.singleLinePrinter
 import no.elg.infiniteBootleg.core.util.stringifyChunkToWorld
 import no.elg.infiniteBootleg.core.util.stringifyCompactLoc
@@ -40,44 +29,32 @@ import no.elg.infiniteBootleg.core.world.Material
 import no.elg.infiniteBootleg.core.world.Material.Companion.emitsLight
 import no.elg.infiniteBootleg.core.world.blocks.Block
 import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.materialOrAir
-import no.elg.infiniteBootleg.core.world.blocks.BlockLight
 import no.elg.infiniteBootleg.core.world.box2d.ChunkBody
 import no.elg.infiniteBootleg.core.world.ecs.load
 import no.elg.infiniteBootleg.core.world.ecs.save
 import no.elg.infiniteBootleg.core.world.light.LightSource
 import no.elg.infiniteBootleg.core.world.light.LightSource.Companion.NO_LIGHT_SOURCES
 import no.elg.infiniteBootleg.core.world.world.World
-import no.elg.infiniteBootleg.core.world.world.World.Companion.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA
 import no.elg.infiniteBootleg.protobuf.ProtoWorld
 import no.elg.infiniteBootleg.protobuf.chunk
 import no.elg.infiniteBootleg.protobuf.vector2i
 import org.jetbrains.annotations.Contract
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.math.abs
 
 private val logger = KotlinLogging.logger {}
 
-open class ChunkImpl(final override val world: World, final override val chunkX: ChunkCoord, final override val chunkY: ChunkCoord) :
-  Chunk,
-  LitChunk {
+open class ChunkImpl(final override val world: World, final override val chunkX: ChunkCoord, final override val chunkY: ChunkCoord) : Chunk {
 
   val blocks: Array<Array<Block?>> = Array(Chunk.CHUNK_SIZE) { arrayOfNulls(Chunk.CHUNK_SIZE) }
 
   override val chunkBody: ChunkBody = ChunkBody(this)
 
   /**
-   * if texture/allair needs to be updated
-   *
-   * Use [dirty] to mark chunk as dirty
-   * */
-  @Volatile
-  override var isDirty = true
-
-  /**
-   * if this chunk should be prioritized to be updated
+   * if allair needs to be updated
    */
-  protected var prioritize: Boolean = false
+  @Volatile
+  final override var isDirty = true
+    private set
 
   /**
    * If the chunk has been modified since loaded
@@ -105,44 +82,20 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
   private var disposed: Boolean = false
 
   @Volatile
-  var recalculateLightJob: Job? = null
-
-  private val lightLocs = LongOpenHashSet(0)
-
-  @Volatile
   final override var lightSources: Array<LightSource> = NO_LIGHT_SOURCES
     private set
 
-  /**Single 1d array stored in a row major order*/
-  private val blockLights = Array(Chunk.CHUNK_SIZE * Chunk.CHUNK_SIZE) { i ->
-    BlockLight(
-      this,
-      i / Chunk.CHUNK_SIZE,
-      i % Chunk.CHUNK_SIZE
-    )
-  }
-
-  /**
-   * Force update of texture and recalculate internal variables This is usually called when the
-   * dirty flag of the chunk is set and either [isAllAir] called.
-   *
-   * @return If this chunk was prioritized
-   */
-  override fun updateIfDirty(): Boolean {
+  override fun updateIfDirty() {
     if (isInvalid || !isDirty) {
-      return false
+      return
     }
-    val wasPrioritize: Boolean
     synchronized(blocks) {
-      wasPrioritize = prioritize
       if (!isDirty || initializing) {
-        return wasPrioritize
+        return
       }
-      prioritize = false
       isDirty = false
       checkForNonAir()
     }
-    return wasPrioritize
   }
 
   private fun checkForNonAir() {
@@ -162,52 +115,23 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
     }
   }
 
-  @Contract("_, _, !null, _, _, _, _ -> !null; _, _, null, _, _, _, _ -> null")
+  @Contract("_, _, !null, _, _ -> !null; _, _, null, _, _ -> null")
   override fun setBlock(
     localX: LocalCoord,
     localY: LocalCoord,
     material: Material?,
-    updateTexture: Boolean,
-    prioritize: Boolean,
     sendUpdatePacket: Boolean,
     onBlockEntityAddedCallback: ((Block, Entity) -> Unit)?
   ): Block? {
     val block = material?.createBlock(world, this, localX, localY, onBlockEntityAddedCallback = onBlockEntityAddedCallback) ?: return null
-    return setBlock(
-      localX = localX,
-      localY = localY,
-      block = block,
-      updateTexture = updateTexture,
-      prioritize = prioritize,
-      sendUpdatePacket = sendUpdatePacket
-    )
+    return setBlock(localX = localX, localY = localY, block = block, sendUpdatePacket = sendUpdatePacket)
   }
 
-  override fun removeBlock(
-    localX: LocalCoord,
-    localY: LocalCoord,
-    updateTexture: Boolean,
-    prioritize: Boolean,
-    sendUpdatePacket: Boolean
-  ) {
-    setBlock(
-      localX = localX,
-      localY = localY,
-      block = null,
-      updateTexture = updateTexture,
-      prioritize = prioritize,
-      sendUpdatePacket = sendUpdatePacket
-    )
+  override fun removeBlock(localX: LocalCoord, localY: LocalCoord, sendUpdatePacket: Boolean) {
+    setBlock(localX = localX, localY = localY, block = null, sendUpdatePacket = sendUpdatePacket)
   }
 
-  override fun setBlock(
-    localX: LocalCoord,
-    localY: LocalCoord,
-    block: Block?,
-    updateTexture: Boolean,
-    prioritize: Boolean,
-    sendUpdatePacket: Boolean
-  ): Block? {
+  override fun setBlock(localX: LocalCoord, localY: LocalCoord, block: Block?, sendUpdatePacket: Boolean): Block? {
     if (isDisposed || world.hasDisposeBegun) {
       Settings.handleChangingBlockInDeposedChunk.handle {
         "Changed block in chunk ${stringifyChunkToWorld(this, localX, localY)}, chunk disposed? $isDisposed, world hasDisposeBegun? ${world.hasDisposeBegun}. block: $block"
@@ -246,23 +170,11 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
       if (initialized) {
         modified = true
         checkForNonAir()
-        if (updateTexture) {
-          dirty(prioritize)
-        }
+        isDirty = true
         launchOnAsyncSuspendable { chunkColumn.updateTopBlock(localX, chunkY.chunkToWorld(localY)) }
 
         // Only dispatch events when there is a real change and the chunk is initialized
         EventManager.dispatchEventAsync(BlockChangedEvent(currBlock, block))
-
-        if (Settings.legacyLightingActive) {
-          // Optimized to check blockLight last, ok to do it twice (it should be cached for the second lookup anyway(?))
-          fun affectedByLight(block: Block?): Boolean =
-            block != null && (block.material.emitsLight || (Settings.lightOcclusion && block.material.lightOpacity > 0f && getBlockLight(localX, localY).isLit))
-
-          if (affectedByLight(block) || affectedByLight(currBlock)) {
-            EventManager.dispatchEventAsync(ChunkLightChangedEvent(compactLocation, localX, localY))
-          }
-        }
 
         if (sendUpdatePacket && Main.isMultiplayer) {
           val worldX = chunkX.chunkToWorld(localX)
@@ -276,109 +188,6 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
     }
     currBlock?.dispose()
     return block
-  }
-
-  override fun getBlockLight(localX: LocalCoord, localY: LocalCoord): BlockLight = blockLights[blockMapIndex(localX, localY)]
-
-  override fun updateAllBlockLights() {
-    doUpdateLightMultipleSources(NOT_CHECKING_DISTANCE, checkDistance = false)
-  }
-
-  override fun queueLightSource(compactWorldLoc: Long) {
-    synchronized(lightLocs) {
-      lightLocs.add(compactWorldLoc)
-    }
-  }
-
-  override fun queueLightSources(compactWorldLocs: WorldCompactLocArray) {
-    if (compactWorldLocs.isEmpty()) return
-    synchronized(lightLocs) {
-      lightLocs.ensureCapacity(lightLocs.size + compactWorldLocs.size)
-      for (loc in compactWorldLocs) {
-        lightLocs.add(loc)
-      }
-    }
-  }
-
-  override fun cancelLightUpdates() {
-    synchronized(lightLocs) {
-      lightLocs.clear()
-    }
-    synchronized(this) {
-      recalculateLightJob?.cancel()
-      recalculateLightJob = null
-    }
-  }
-
-  override fun flushPendingLightUpdates() {
-    if (lightLocs.isEmpty()) return // Fast, unsynchronized return
-    if (!Settings.legacyLightingActive || !isValid || !world.isLoaded) return
-    val sources = synchronized(lightLocs) {
-      if (lightLocs.isEmpty()) return
-      lightLocs.toLongArray().also { lightLocs.clear() }
-    }
-    doUpdateLightMultipleSources(sources, checkDistance = true)
-  }
-
-  private fun isNoneWithinColumnDistance(sources: WorldCompactLocArray, worldX: WorldCoord): Boolean =
-    sources.none {
-      abs(it.decompactLocX() - worldX) <= LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA
-    }
-
-  private fun isNoneWithinDistance(sources: WorldCompactLocArray, worldX: WorldCoord, worldY: WorldCoord): Boolean {
-    for ((srcX: WorldCoord, srcY: WorldCoord) in sources) {
-      val dstFromChange2blk = dst2(worldX, worldY, srcX, srcY)
-      if (dstFromChange2blk <= World.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_POW) {
-        return false
-      }
-    }
-    return true
-  }
-
-  fun doUpdateLightMultipleSources(sources: WorldCompactLocArray, checkDistance: Boolean) {
-    if (Settings.legacyLightingActive && isValid && world.isLoaded) {
-      synchronized(this) {
-        // TODO synchronize on something else
-        if (!checkDistance) {
-          // Safe to cancel when doing a full update
-          // Note to self, DO NOT CANCEL when updating from sources,
-          // as it might cancel updates to blocks that will not be updated in the next update
-          recalculateLightJob?.cancel()
-        }
-        recalculateLightJob = launchOnMultithreadedAsyncSuspendable {
-          doUpdateLightMultipleSources0(sources, checkDistance)
-        }
-      }
-    }
-  }
-
-  /**
-   * @return if any block was recalculated
-   */
-  open suspend fun doUpdateLightMultipleSources0(sources: WorldCompactLocArray, checkDistance: Boolean): Boolean {
-    if (Settings.legacyLightingActive) {
-      val anyRecalculated = AtomicBoolean(false)
-      coroutineScope {
-        for (localX in 0 until Chunk.CHUNK_SIZE) {
-          val worldX = this@ChunkImpl.chunkX.chunkToWorld(localX)
-          // skip column if no source can be within reach
-          if (checkDistance && isNoneWithinColumnDistance(sources, worldX)) continue
-          launch {
-            for (localY in Chunk.CHUNK_SIZE - 1 downTo 0) {
-              if (checkDistance && isNoneWithinDistance(sources, worldX, this@ChunkImpl.chunkY.chunkToWorld(localY))) {
-                continue
-              }
-              val recalculated = getBlockLight(localX, localY).recalculateLighting()
-              if (recalculated) {
-                anyRecalculated.compareAndSet(false, true)
-              }
-            }
-          }
-        }
-      }
-      return anyRecalculated.get()
-    }
-    return false
   }
 
   override fun getRawBlock(localX: LocalCoord, localY: LocalCoord): Block? = blocks[localX][localY]
@@ -439,13 +248,7 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
         localY
       )
     ) { "Given arguments are not inside this chunk, localX=$localX localY=$localY" }
-    return getRawBlock(localX, localY) ?: setBlock(
-      localX,
-      localY,
-      Material.Air,
-      updateTexture = false,
-      sendUpdatePacket = false
-    ) ?: error("Failed to create air block!")
+    return getRawBlock(localX, localY) ?: setBlock(localX, localY, Material.Air, sendUpdatePacket = false) ?: error("Failed to create air block!")
   }
 
   override fun getBlock(worldX: WorldCoord, worldY: WorldCoord, loadChunk: Boolean): Block? {
@@ -470,17 +273,12 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
     }
   }
 
-  override fun dirty(prioritize: Boolean) {
-    isDirty = true
-    this.prioritize = this.prioritize or prioritize
-  }
-
   /**
    * Internal loading of blocks have been completed, finish setting up the internal state but before
    * the chunks have been added to the world
    */
   @Synchronized
-  open fun finishLoading() {
+  fun finishLoading() {
     if (initialized) {
       return
     }
@@ -489,7 +287,7 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
     synchronized(blocks) {
       rebuildLightSources()
     }
-    dirty()
+    isDirty = true
     chunkBody.update()
     world.chunkListeners.registerListenersIfNeeded()
   }
@@ -637,14 +435,9 @@ open class ChunkImpl(final override val world: World, final override val chunkX:
 
   companion object {
     val AIR_BLOCK_PROTO: ProtoWorld.Block = Block.save(Material.Air).build()
-    val NOT_CHECKING_DISTANCE = LongArray(0)
 
     private val EMPTY_AABB_QUERY_AFTER_ALL_CALLBACK: (Set<Entity>) -> Unit = { }
     private val EMPTY_AABB_QUERY_FOR_EACH_CALLBACK: (b2BodyId, Entity) -> Unit = { _, _ -> }
-
-    @Suppress("NOTHING_TO_INLINE")
-    @Contract(pure = true)
-    inline fun blockMapIndex(localX: LocalCoord, localY: LocalCoord): Int = localX * Chunk.CHUNK_SIZE + localY
 
     /**
      * @return true if both blocks are air or null. Marker blocks are not considered air

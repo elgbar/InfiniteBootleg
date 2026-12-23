@@ -47,7 +47,6 @@ class WorldScreen(val world: ClientWorld, val load: Boolean = true) : StageScree
     val showed = System.currentTimeMillis()
     EventManager.oneShotListener { event: WorldLoadedEvent ->
       if (event.world === world) {
-        world.recalculateLights()
         worldFinishedLoading = true
         logger.info { "Finished loading $world in ${System.currentTimeMillis() - showed}ms" }
       }

@@ -340,7 +340,7 @@ private fun physicsHandleBlockUpdate(ctx: ChannelHandlerContextWrapper, blockUpd
   val worldX = blockUpdate.pos.x
   val worldY = blockUpdate.pos.y
   if (isLocInView(ctx, worldX, worldY)) {
-    ServerMain.inst().serverWorld.setBlock(worldX, worldY, blockUpdate.blockOrNull, true)
+    ServerMain.inst().serverWorld.setBlock(worldX, worldY, blockUpdate.blockOrNull)
   }
 }
 

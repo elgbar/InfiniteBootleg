@@ -12,6 +12,7 @@ import no.elg.infiniteBootleg.core.util.WorldCoord
 import no.elg.infiniteBootleg.core.world.Material
 import no.elg.infiniteBootleg.core.world.blocks.Block
 import no.elg.infiniteBootleg.core.world.box2d.ChunkBody
+import no.elg.infiniteBootleg.core.world.light.LightSource
 import no.elg.infiniteBootleg.core.world.world.World
 import no.elg.infiniteBootleg.protobuf.ProtoWorld
 import org.jetbrains.annotations.Contract
@@ -27,8 +28,7 @@ import kotlin.math.ln
 interface Chunk :
   Iterable<Block?>,
   CheckableDisposable,
-  Comparable<Chunk>,
-  LitChunk {
+  Comparable<Chunk> {
 
   /**
    *
@@ -82,30 +82,31 @@ interface Chunk :
   val isDirty: Boolean
 
   /**
-   * Force update of texture and recalculate internal variables This is usually called when the
-   * dirty flag of the chunk is set and either [isAllAir] called.
+   * All light emitting blocks in this chunk. Empty until the chunk has finished loading.
    *
-   * @return If this chunk was prioritized
+   * The array is a snapshot that is replaced (never modified) when a light emitting block is added or removed. Do not modify it.
    */
-  @IgnorableReturnValue
-  fun updateIfDirty(): Boolean
+  val lightSources: Array<LightSource>
+
+  /**
+   * Recalculate internal variables. This is usually called when the
+   * dirty flag of the chunk is set and [isAllAir] is called.
+   */
+  fun updateIfDirty()
 
   /**
    * @param localX The local x ie a value between 0 and [CHUNK_SIZE]
    * @param localY The local y ie a value between 0 and [CHUNK_SIZE]
    * @param material The material of the new block
-   * @param updateTexture If the texture of this chunk should be updated
-   * @param prioritize If an update should be sent when in multiplayer
+   * @param sendUpdatePacket If an update should be sent when in multiplayer
    * @return The new block, only `null` if `material` parameter is `null`
    */
-  @Contract("_, _, !null, _, _, _, _ -> !null; _, _, null, _, _, _, _ -> null")
+  @Contract("_, _, !null, _, _ -> !null; _, _, null, _, _ -> null")
   @IgnorableReturnValue
   fun setBlock(
     localX: LocalCoord,
     localY: LocalCoord,
     material: Material?,
-    updateTexture: Boolean = true,
-    prioritize: Boolean = false,
     sendUpdatePacket: Boolean = true,
     onBlockEntityAddedCallback: ((Block, Entity) -> Unit)? = null
   ): Block?
@@ -114,38 +115,19 @@ interface Chunk :
    * @param localX The local x ie a value between 0 and [CHUNK_SIZE]
    * @param localY The local y ie a value between 0 and [CHUNK_SIZE]
    * @param block The new block
-   * @param updateTexture If the texture of this chunk should be updated
-   * @param prioritize If `updateTexture` is `true` then if this chunk be prioritized in the rendering order
    * @param sendUpdatePacket If an update should be sent when in multiplayer
    * @return The new block, equal to the `block` parameter (but not necessarily the same object)
    */
-  @Contract("_, _, !null, _, _, _ -> !null; _, _, null, _, _, _ -> null")
+  @Contract("_, _, !null, _ -> !null; _, _, null, _ -> null")
   @IgnorableReturnValue
-  fun setBlock(
-    localX: LocalCoord,
-    localY: LocalCoord,
-    block: Block?,
-    updateTexture: Boolean = true,
-    prioritize: Boolean = false,
-    sendUpdatePacket: Boolean = true
-  ): Block?
+  fun setBlock(localX: LocalCoord, localY: LocalCoord, block: Block?, sendUpdatePacket: Boolean = true): Block?
 
   /**
    * @param localX The local x ie a value between 0 and [CHUNK_SIZE]
    * @param localY The local y ie a value between 0 and [CHUNK_SIZE]
-   * @param updateTexture If the texture of this chunk should be updated
-   * @param prioritize If `updateTexture` is `true` then if this chunk be prioritized in the rendering order
    * @param sendUpdatePacket If an update should be sent when in multiplayer
    */
-  @Contract("_, _, !null, _, _, _ -> !null; _, _, null, _, _, _ -> null")
-  @IgnorableReturnValue
-  fun removeBlock(
-    localX: LocalCoord,
-    localY: LocalCoord,
-    updateTexture: Boolean = true,
-    prioritize: Boolean = false,
-    sendUpdatePacket: Boolean = true
-  )
+  fun removeBlock(localX: LocalCoord, localY: LocalCoord, sendUpdatePacket: Boolean = true)
 
   fun getRawBlock(localX: LocalCoord, localY: LocalCoord): Block?
 
@@ -168,9 +150,6 @@ interface Chunk :
    * @return The block at the given x and y
    */
   fun getBlock(worldX: WorldCoord, worldY: WorldCoord, loadChunk: Boolean = true): Block?
-
-  /** Mark chunk as dirty  */
-  fun dirty(prioritize: Boolean = false)
 
   /**
    * Find all entities in the chunk. The order is arbitrary
@@ -212,8 +191,6 @@ interface Chunk :
     const val CHUNK_SIZE: BlockUnit = 16 // Note if changed, CHUNK_SIZE_SHIFT must be updated
     const val CHUNK_SIZE_F: BlockUnitF = CHUNK_SIZE.toFloat()
     const val CHUNK_TEXTURE_SIZE = CHUNK_SIZE * Block.BLOCK_TEXTURE_SIZE
-    const val CHUNK_TEXTURE_SIZE_F = CHUNK_TEXTURE_SIZE.toFloat()
-    const val CHUNK_TEXTURE_SIZE_HALF = CHUNK_TEXTURE_SIZE / 2
     const val CHUNK_SIZE_SHIFT = 4 // 2^CHUNK_SIZE_SHIFT
 
     init {

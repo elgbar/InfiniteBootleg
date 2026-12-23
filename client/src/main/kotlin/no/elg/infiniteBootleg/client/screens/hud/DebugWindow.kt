@@ -18,7 +18,6 @@ import no.elg.infiniteBootleg.core.inventory.container.InterfaceId
 import no.elg.infiniteBootleg.core.util.INITIAL_INSTANT_BREAK
 import no.elg.infiniteBootleg.core.util.launchOnAsyncSuspendable
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
-import no.elg.infiniteBootleg.core.world.chunks.TexturedChunk
 import no.elg.infiniteBootleg.core.world.ecs.components.LocallyControlledComponent.Companion.locallyControlledComponentOrNull
 import no.elg.infiniteBootleg.core.world.ecs.components.tags.IgnorePlaceableCheckTag.Companion.ignorePlaceableCheck
 import no.elg.infiniteBootleg.core.world.render.WorldRender.Companion.MAX_ZOOM
@@ -52,16 +51,6 @@ fun Stage.addDebugOverlay(world: ClientWorld, staffMenu: IBVisWindow): IBVisWind
           onAnyElementChanged = onAnyElementChanged,
           booleanGetter = Settings::renderChunkBounds,
           onToggle = ClientMain.inst().console.exec::renderChunkBorders
-        )
-        toggleableDebugButton(
-          "Render chunk updates",
-          """Flash a chunk when a chunks texture changes
-            |* Yellow - Chunk is prioritized for rendering
-            |* Red    - Chunk is not prioritized for rendering
-          """.trimMargin(),
-          onAnyElementChanged = onAnyElementChanged,
-          booleanGetter = Settings::renderChunkUpdates,
-          onToggle = ClientMain.inst().console.exec::debChuUpd
         )
         toggleableDebugButton(
           "Render entity markers",
@@ -104,13 +93,6 @@ fun Stage.addDebugOverlay(world: ClientWorld, staffMenu: IBVisWindow): IBVisWind
       // Lights
       section {
         toggleableDebugButton(
-          "Render entity lighting",
-          "Render a small dot at the block the entity's light level is calculated from",
-          onAnyElementChanged = onAnyElementChanged,
-          booleanGetter = Settings::debugEntityLight,
-          onToggle = ClientMain.inst().console.exec::debEntLit
-        )
-        toggleableDebugButton(
           "Render block lighting",
           """Render an overlay which displays which blocks the light level of the block under the mouse is calculated. 
               |A red overlay denotes a luminescent block, while a yellow overlay denotes the skylight is the source of the light.
@@ -120,31 +102,20 @@ fun Stage.addDebugOverlay(world: ClientWorld, staffMenu: IBVisWindow): IBVisWind
           onToggle = ClientMain.inst().console.exec::debBlkLit
         )
         toggleableDebugButton(
-          "Render light updates",
-          "Render a small dot over blocks with new lighting",
-          onAnyElementChanged = onAnyElementChanged,
-          booleanGetter = Settings::renderBlockLightUpdates,
-          onToggle = ClientMain.inst().console.exec::debLitUpd
-        )
-        toggleableDebugButton(
           "Render lights",
-          "Whether to render light at all. Will break lighting information if the world is updated with this off",
+          "Whether to render light at all",
           onAnyElementChanged = onAnyElementChanged,
           booleanGetter = Settings::renderLight,
           onToggle = ClientMain.inst().console.exec::lights
         )
+        toggleableDebugButton(
+          "GPU light pass every frame",
+          "Calculate the light every frame, also when nothing it is made from changed. If the light changes when this is turned on, the light was stale",
+          onAnyElementChanged = onAnyElementChanged,
+          property = Settings::gpuLightAlwaysAccumulate
+        )
       }
       section {
-        toggleableDebugButton(
-          "Recalculate lights",
-          "Recalulate all lights in the world and re-render the chunks",
-          "toggle-menu-button",
-          onAnyElementChanged,
-          { false },
-          {
-            world.recalculateLights()
-          }
-        )
         toggleableDebugButton(
           "Recalculate topblock lights",
           "Recalulate the top most block in the world",
@@ -158,18 +129,6 @@ fun Stage.addDebugOverlay(world: ClientWorld, staffMenu: IBVisWindow): IBVisWind
                   world.getChunkColumn(it).updateTopBlockWithoutHint(localX)
                 }
               }
-            }
-          }
-        )
-        toggleableDebugButton(
-          "Render all chunks",
-          "Re-render the texture of all loaded chunks in the world",
-          "toggle-menu-button",
-          onAnyElementChanged,
-          { false },
-          {
-            world.readChunks { readableChunks ->
-              readableChunks.values.filterIsInstance<TexturedChunk>().forEach { it.queueForRendering(false) }
             }
           }
         )
@@ -232,28 +191,6 @@ fun Stage.addDebugOverlay(world: ClientWorld, staffMenu: IBVisWindow): IBVisWind
           onAnyElementChanged = onAnyElementChanged,
           property = Settings::renderEntityPosDifference
         )
-        floatSpinner("light intens. mul.", Settings::lightIntensityMultiplier, 0f, 10f, 0.1f, 1, onAnyElementChanged) { it ->
-          Settings.lightIntensityMultiplier = it
-          world.recalculateLights()
-        }
-        toggleableDebugButton(
-          "Light intensity compensation",
-          "If the color of the light should be compensated based on the 'energy' of the light, which is the intensity before color is applied.",
-          onAnyElementChanged = onAnyElementChanged,
-          property = Settings::lightColorEnergyCompensation
-        ) {
-          world.recalculateLights()
-        }
-        toggleableDebugButton(
-          "Light occlusion",
-          "Toggle whether light occlusion is enabled",
-          onAnyElementChanged = onAnyElementChanged,
-          property = Settings::lightOcclusion
-        ) {
-          world.recalculateLights()
-        }
-      }
-      section {
         toggleableDebugButton(
           "Render entities at mouse AABB",
           "Render an outline of the Axis Aligned Bounding Box of where an entity is considered to be at.",
@@ -262,42 +199,18 @@ fun Stage.addDebugOverlay(world: ClientWorld, staffMenu: IBVisWindow): IBVisWind
         )
 
         toggleableDebugButton(
-          "GPU light renderer",
-          "Render light on the GPU instead of the legacy per-block CPU light. The CPU light is kept to compare results",
-          onAnyElementChanged = onAnyElementChanged,
-          booleanGetter = { Settings.lightRenderer == Settings.LightRenderer.GPU },
-          onToggle = ClientMain.inst().console.exec::lightRenderer
-        )
-
-        toggleableDebugButton(
           "Render GPU light opacity",
-          "Render the opacity texture the GPU light is calculated from. Red is how much light a block blocks, green is open sky. Only visible with the GPU light renderer",
+          "Render the opacity the light is calculated from. Red is how much light a block blocks, green is open sky. Only visible when lights are rendered",
           onAnyElementChanged = onAnyElementChanged,
           property = Settings::debugGpuLightOpacity
         )
 
         toggleableDebugButton(
           "Render raw GPU light",
-          "Render the GPU light of every subcell before tone mapping, without the world. Black is no light, light above 1 is clipped to white. Open sky is skipped (black), the composite lights it fully. Only visible with the GPU light renderer",
+          "Render the light of every subcell before tone mapping, without the world. Black is no light, light above 1 is clipped to white. Open sky is skipped (black), as it is always fully lit. Only visible when lights are rendered",
           onAnyElementChanged = onAnyElementChanged,
           property = Settings::debugGpuLightAccumulation
         )
-      }
-      section {
-        toggleableDebugButton(
-          "GPU light pass every frame",
-          "Calculate the GPU light every frame, also when nothing it is made from changed. If the light changes when this is turned on, the light was stale. Only used by the GPU light renderer",
-          onAnyElementChanged = onAnyElementChanged,
-          property = Settings::gpuLightAlwaysAccumulate
-        )
-        toggleableDebugButton(
-          "Draw blocks from data",
-          "Draw the blocks straight from the world's data instead of from chunk textures. The CPU light renderer always uses chunk textures",
-          onAnyElementChanged = onAnyElementChanged,
-          booleanGetter = Settings::drawBlocksFromData,
-          onToggle = ClientMain.inst().console.exec::blockData
-        )
-        // Room for 2 more
       }
 
       sep()
@@ -390,16 +303,6 @@ fun Stage.addDebugOverlay(world: ClientWorld, staffMenu: IBVisWindow): IBVisWind
           clientWorld.render.camera.zoom = it
           clientWorld.render.update()
         }
-        intSpinner(
-          name = "Max chunks to render each frame",
-          srcValueGetter = Settings::chunksToRenderEachFrame,
-          min = 1,
-          max = Int.MAX_VALUE,
-          step = 1,
-          decimals = 0,
-          onAnyElementChanged = onAnyElementChanged,
-          onChange = Settings::chunksToRenderEachFrame::set
-        )
       }
       sep()
 

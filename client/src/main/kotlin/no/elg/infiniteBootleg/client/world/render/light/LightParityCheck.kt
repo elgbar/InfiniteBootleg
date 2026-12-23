@@ -6,7 +6,6 @@ import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.util.BlockUnit
 import no.elg.infiniteBootleg.core.util.WorldCoord
 import no.elg.infiniteBootleg.core.util.launchOnMultithreadedAsyncSuspendable
-import no.elg.infiniteBootleg.core.world.blocks.BlockLight
 import no.elg.infiniteBootleg.core.world.blocks.LightMap
 import no.elg.infiniteBootleg.core.world.world.World
 import java.util.Locale
@@ -22,14 +21,12 @@ object LightParityCheck {
   private const val NANOS_PER_SECOND = 1_000_000_000.0
 
   /**
-   * Compare the light the GPU draws with a full light pass and with [no.elg.infiniteBootleg.core.world.light.LightQuery], block by block, and log the result.
-   *
    * Must be called on the render thread. The light is copied there, the comparison then runs on another thread against the live world,
    * so a world that changes meanwhile shows up as differences
    */
   fun start(world: ClientWorld) {
-    if (!Settings.gpuLightingActive) {
-      logger.error { "The GPU light renderer is not active, see the lightRenderer and lights commands" }
+    if (!Settings.renderLight) {
+      logger.error { "The lights are off, see the lights command" }
       return
     }
     val render = world.render
@@ -42,7 +39,7 @@ object LightParityCheck {
       return
     }
     // The light pass only gathers the sources inside its region, while LightQuery looks this far around a block.
-    // The blocks closer to the border than that differ by design, and their chunks are not drawn either
+    // The blocks closer to the border than that differ by design
     val margin = World.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA
     val minX = snapshot.originX + margin
     val minY = snapshot.originY + margin
@@ -106,9 +103,9 @@ object LightParityCheck {
           skyMismatches++
         }
         val cpu = query.sample(x, y)
-        val gpu = if (isSky) LightMap.SKYLIGHT_LIGHT_MAP else snapshot.lightMap(x, y).toneMapped(Settings.lightToneMapping)
-        for (subcellX in 0 until BlockLight.LIGHT_RESOLUTION) {
-          for (subcellY in 0 until BlockLight.LIGHT_RESOLUTION) {
+        val gpu = if (isSky) LightMap.SKYLIGHT_LIGHT_MAP else snapshot.lightMap(x, y).toneMapped()
+        for (subcellX in 0 until LightMap.LIGHT_RESOLUTION) {
+          for (subcellY in 0 until LightMap.LIGHT_RESOLUTION) {
             val gpuCell = gpu[subcellX, subcellY]
             val cpuCell = cpu[subcellX, subcellY]
             val difference = maxOf(abs(gpuCell.r - cpuCell.r), abs(gpuCell.g - cpuCell.g), abs(gpuCell.b - cpuCell.b))
@@ -138,7 +135,7 @@ object LightParityCheck {
         }
       }
     }
-    val subcells = width * height * BlockLight.LIGHT_RESOLUTION * BlockLight.LIGHT_RESOLUTION
+    val subcells = width * height * LightMap.LIGHT_RESOLUTION * LightMap.LIGHT_RESOLUTION
     val seconds = (System.nanoTime() - startNanos) / NANOS_PER_SECOND
     logger.info {
       String.format(

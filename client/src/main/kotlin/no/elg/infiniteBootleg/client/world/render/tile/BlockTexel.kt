@@ -3,7 +3,6 @@ package no.elg.infiniteBootleg.client.world.render.tile
 import no.elg.infiniteBootleg.core.util.WorldCoord
 import no.elg.infiniteBootleg.core.world.blocks.BlockShape
 
-/** What is drawn behind the image of a block */
 enum class BlockBackground {
   /** Black */
   NONE,
@@ -14,7 +13,7 @@ enum class BlockBackground {
   SKY_ABOVE_CAVE
 }
 
-/** Everything the shaders know about one block, unpacked by `block_texel.glsl` */
+/** Unpacked by `block_texel.glsl` */
 value class BlockTexel(val bits: Int) {
 
   constructor(
@@ -54,11 +53,7 @@ value class BlockTexel(val bits: Int) {
     internal const val OPACITY_MASK = MAX_OPACITIES - 1
     internal const val SKY_BIT = 1 shl 20
 
-    /**
-     * @param isInvisible If the block itself is not drawn, true for marker blocks
-     * @param isSeeThrough If the background is visible through a block that is drawn
-     * @param topLightY The top light-blocking block of the column
-     */
+    /** @param isInvisible Must be true for marker blocks */
     fun backgroundOf(
       isMarker: Boolean,
       isInvisible: Boolean,

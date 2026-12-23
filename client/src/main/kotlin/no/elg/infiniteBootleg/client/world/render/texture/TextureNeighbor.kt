@@ -3,12 +3,10 @@ package no.elg.infiniteBootleg.client.world.render.texture
 import com.badlogic.gdx.graphics.g2d.TextureAtlas
 import io.github.oshai.kotlinlogging.KotlinLogging
 import ktx.collections.GdxArray
-import no.elg.infiniteBootleg.client.world.textureRegion
 import no.elg.infiniteBootleg.core.world.Direction
 import no.elg.infiniteBootleg.core.world.Material
 import no.elg.infiniteBootleg.core.world.render.texture.RotatableTextureRegion
 import no.elg.infiniteBootleg.core.world.render.texture.RotatableTextureRegion.Companion.disallowedRotation
-import java.util.EnumMap
 
 private val logger = KotlinLogging.logger {}
 
@@ -16,10 +14,7 @@ object TextureNeighbor {
 
   private val textureNeighbors = mutableMapOf<Material, MutableList<NeighborTexture>>()
 
-  fun getTexture(center: Material, neighbors: EnumMap<Direction, Material>): RotatableTextureRegion? =
-    textureNeighbors[center]?.firstOrNull { it.matches(neighbors) }?.textureRegion ?: center.textureRegion
-
-  /** The textures of [center] that depend on its neighbors. The first that matches is the one to use */
+  /** The first that matches the neighbors is the one to use */
   fun neighborTextures(center: Material): List<NeighborTexture> = textureNeighbors[center].orEmpty()
 
   fun getMaterialFromTextureName(materialName: String): Material? {
@@ -68,6 +63,5 @@ object TextureNeighbor {
 
   value class NeighborTexture(val textureRegion: RotatableTextureRegion, val neighbor: Set<Pair<Direction, Material>>) {
     val directions: Int get() = neighbor.size
-    fun matches(neighbors: EnumMap<Direction, Material>) = neighbor.all { (dir, mat) -> neighbors[dir] == mat }
   }
 }

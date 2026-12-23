@@ -3,10 +3,10 @@
 #include "block_texel.glsl"
 
 uniform sampler2D u_texture;
-uniform float u_opacities[16];
+uniform float u_opacities[MAX_OPACITIES];
 
 in vec4 v_color;
-in vec2 v_texCoords; // 0..1 over the region
+in vec2 v_texCoords;
 out vec4 fragColor;
 
 void main() {

@@ -16,7 +16,6 @@ import no.elg.infiniteBootleg.client.world.ecs.system.MineBlockSystem
 import no.elg.infiniteBootleg.client.world.ecs.system.event.ContinuousInputSystem
 import no.elg.infiniteBootleg.client.world.ecs.system.event.InputEventSystem
 import no.elg.infiniteBootleg.client.world.render.ClientWorldRender
-import no.elg.infiniteBootleg.core.world.chunks.Chunk
 import no.elg.infiniteBootleg.core.world.ecs.ThreadSafeEntitySet
 import no.elg.infiniteBootleg.core.world.ecs.drawableMaterialEntitiesFamily
 import no.elg.infiniteBootleg.core.world.ecs.drawableNonMaterialEntitiesFamily
@@ -99,17 +98,5 @@ abstract class ClientWorld : World {
     input.dispose(Exception::printStackTrace)
     // Must be done on GL thread
     Gdx.app.postRunnable { render.dispose(Exception::printStackTrace) }
-  }
-
-  fun recalculateLights() {
-    readChunks { readableChunks ->
-      readableChunks.values.forEach(Chunk::updateAllBlockLights)
-    }
-  }
-
-  fun redraw() {
-    readChunks { readableChunks ->
-      readableChunks.values.forEach(Chunk::dirty)
-    }
   }
 }

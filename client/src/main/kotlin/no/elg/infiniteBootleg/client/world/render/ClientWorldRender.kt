@@ -21,7 +21,6 @@ import no.elg.infiniteBootleg.client.util.IBVisWindow
 import no.elg.infiniteBootleg.client.world.managers.interfaces.InterfaceManager
 import no.elg.infiniteBootleg.client.world.render.debug.BlockLightDebugRenderer
 import no.elg.infiniteBootleg.client.world.render.debug.ClosestBlockToChunkDebugRenderer
-import no.elg.infiniteBootleg.client.world.render.debug.DebugChunkAddedToChunkRenderer
 import no.elg.infiniteBootleg.client.world.render.debug.DebugChunkRenderer
 import no.elg.infiniteBootleg.client.world.render.debug.EntityMarkerBlockRenderer
 import no.elg.infiniteBootleg.client.world.render.debug.EntityPositionDebugRenderer
@@ -32,7 +31,6 @@ import no.elg.infiniteBootleg.client.world.render.debug.LightAccumulationDebugRe
 import no.elg.infiniteBootleg.client.world.render.debug.LightOpacityDebugRenderer
 import no.elg.infiniteBootleg.client.world.render.debug.TopBlockChangeRenderer
 import no.elg.infiniteBootleg.client.world.render.debug.TopBlockChunkColumnRenderer
-import no.elg.infiniteBootleg.client.world.render.light.GpuLightCompositeRenderer
 import no.elg.infiniteBootleg.client.world.render.light.GpuLightTextureUpdater
 import no.elg.infiniteBootleg.client.world.render.light.GpuTimer
 import no.elg.infiniteBootleg.client.world.render.light.GpuTimer.Companion.use
@@ -72,19 +70,14 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
 
   private val viewBound: Rectangle = Rectangle()
   private val box2dDebugM4 = Matrix4()
-  val worldLayer = WorldLayerRenderer(this)
   private val renderers: Array<Renderer> = arrayOf(
-    worldLayer,
-    CachedChunkRenderer(this),
+    WorldLayerRenderer(this),
     HoveringBlockRenderer(this),
     EntityRenderer(this),
-    // Lights everything above, so it must come after the renderers it lights and before the debug renderers
-    GpuLightCompositeRenderer(this),
     // debug renderers goes after/above normal renderers
     InvisibleBlockRenderer(this),
     TopBlockChunkColumnRenderer(this),
     DebugChunkRenderer(this),
-    DebugChunkAddedToChunkRenderer(this),
     BlockLightDebugRenderer(this),
     TopBlockChangeRenderer(this),
     LeafDecayDebugRenderer(this),
@@ -110,14 +103,11 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
 
   val blockRegion = BlockRegion(world)
 
-  // Lazy, so the shaders are only compiled once the GPU light is used
   private val gpuLightDelegate = lazy { GpuLightTextureUpdater() }
   val gpuLight: GpuLightTextureUpdater by gpuLightDelegate
   private val litShadersDelegate = lazy { LitShaders() }
   val litShaders: LitShaders by litShadersDelegate
 
-  /** If each renderer lights what it draws, instead of [GpuLightCompositeRenderer] lighting it all afterwards */
-  val isLitWhileDrawn: Boolean get() = Settings.blockDataActive && Settings.gpuLightingActive
   val gpuTimers = GpuTimers()
   val lightBenchmark = LightBenchmark(this)
   val chunksInView: ClientChunksInView = ClientChunksInView()
@@ -130,7 +120,6 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
     it.position.x = 0f
     it.position.y = 0f
   }
-  val chunkRenderer: QueuedChunkRenderer = QueuedChunkRenderer(this)
   val box2DDebugRenderer: CompatBox2dDebugRenderer by lazy { CompatBox2dDebugRenderer() }
 
   private val dad: DragAndDrop = DragAndDrop().apply {
@@ -164,13 +153,12 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
   private fun gpuTimerOf(renderer: Renderer): GpuTimer? =
     when {
       gpuTimers.mode == GpuTimingMode.OFF -> null
-      renderer is CachedChunkRenderer || renderer is WorldLayerRenderer -> gpuTimers.chunkLayer
-      renderer is GpuLightCompositeRenderer -> gpuTimers.composite
+      renderer is WorldLayerRenderer -> gpuTimers.blockLayer
       else -> null
     }
 
   private fun renderLit(renderer: Renderer) {
-    val light = if (isLitWhileDrawn && (renderer is EntityRenderer || renderer is HoveringBlockRenderer)) gpuLight.finalLight else null
+    val light = if (Settings.renderLight && (renderer is EntityRenderer || renderer is HoveringBlockRenderer)) gpuLight.finalLight else null
     if (light != null) {
       litShaders.use(batch, light, blockRegion.area, renderer::render)
     } else {
@@ -181,15 +169,12 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
   override fun render() {
     lightBenchmark.frame()
     gpuTimers.frame()
-    if (Settings.blockDataActive || Settings.gpuLightingActive) {
-      blockRegion.update(chunksInView.snapshot())
-    }
-    if (Settings.gpuLightingActive) {
+    blockRegion.update(chunksInView.snapshot())
+    if (Settings.renderLight) {
       gpuTimers.lightPass.use(gpuTimers.mode) {
         gpuLight.accumulate(world, blockRegion)
       }
     }
-    chunkRenderer.renderMultiple()
     batch.safeUse(camera.combined) {
       for (renderer in renderers) {
         if (renderer.isInactive) continue
@@ -257,7 +242,7 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
   }
 
   override fun dispose() {
-    lightBenchmark.cancel(relightChunks = false)
+    lightBenchmark.cancel()
     gpuTimers.dispose(Exception::printStackTrace)
     blockRegion.dispose(Exception::printStackTrace)
     if (gpuLightDelegate.isInitialized()) {
@@ -267,7 +252,6 @@ class ClientWorldRender(override val world: ClientWorld) : WorldRender {
       litShaders.dispose(Exception::printStackTrace)
     }
     batch.dispose(Exception::printStackTrace)
-    chunkRenderer.dispose(Exception::printStackTrace)
     box2DDebugRenderer.dispose(Exception::printStackTrace)
     for (renderer in renderers.filterIsInstance<Disposable>()) {
       renderer.dispose(Exception::printStackTrace)

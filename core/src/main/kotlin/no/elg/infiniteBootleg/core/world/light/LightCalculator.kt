@@ -1,7 +1,6 @@
 package no.elg.infiniteBootleg.core.world.light
 
 import com.badlogic.gdx.graphics.Color
-import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.util.ChunkCoord
 import no.elg.infiniteBootleg.core.util.WorldCoord
 import no.elg.infiniteBootleg.core.util.chunkOffset
@@ -9,10 +8,10 @@ import no.elg.infiniteBootleg.core.util.distCubed
 import no.elg.infiniteBootleg.core.util.worldToChunk
 import no.elg.infiniteBootleg.core.world.Material
 import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.materialOrAir
-import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.LIGHT_RESOLUTION
-import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.centerOfSubcell
 import no.elg.infiniteBootleg.core.world.blocks.CellLight
 import no.elg.infiniteBootleg.core.world.blocks.LightMap
+import no.elg.infiniteBootleg.core.world.blocks.LightMap.Companion.LIGHT_RESOLUTION
+import no.elg.infiniteBootleg.core.world.blocks.LightMap.Companion.centerOfSubcell
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
 import no.elg.infiniteBootleg.core.world.world.World
 import kotlin.math.abs
@@ -80,21 +79,17 @@ value class LightCalculator(val world: World) {
     if (falloff <= 0.0) return CellLight.DARK
 
     // Compute ray attenuation per subcell, stepping at subcell resolution
-    val attenuation = if (Settings.lightOcclusion) {
-      rayAttenuation(srcX, srcY, cellX, cellY)
-    } else {
-      1.0f
-    }
+    val attenuation = rayAttenuation(srcX, srcY, cellX, cellY)
     if (attenuation <= 0f) return CellLight.DARK
 
-    val intensity = (falloff * Settings.lightIntensityMultiplier * brightnessCompensation * attenuation).toFloat()
+    val intensity = (falloff * brightnessCompensation * attenuation).toFloat()
     return CellLight(intensity * tint.r, intensity * tint.g, intensity * tint.b, intensity)
   }
 
   /**
-   * Apply tone mapping, using [Settings.lightToneMapping], after all light sources have been [accumulated][accumulate]
+   * Apply tone mapping after all light sources have been [accumulated][accumulate]
    */
-  fun finish(current: LightMap): LightMap = current.toneMapped(Settings.lightToneMapping)
+  fun finish(current: LightMap): LightMap = current.toneMapped()
 
   /**
    * Compute light attenuation along the ray from source to destination using DDA at subcell resolution.

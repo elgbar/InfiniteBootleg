@@ -21,17 +21,12 @@ import no.elg.infiniteBootleg.core.world.render.texture.RotatableTextureRegion
 import java.nio.Buffer
 import java.util.IdentityHashMap
 
-/**
- * The image of every block as one layer of an array texture, and which layer each material uses.
- *
- * Must be created on the render thread after the assets are loaded, outside of any batch
- */
+/** Must be created on the render thread after the assets are loaded, outside of any batch */
 class BlockImages : Disposable {
 
-  /** An image used instead of the normal one when the neighbours match, `null` matches any material */
+  /** `null` matches any material */
   internal value class NeighborImage(val north: Material?, val east: Material?, val south: Material?, val west: Material?, val layer: Int)
 
-  /** What the block data needs to know about a material, looked up once per block */
   class MaterialImages internal constructor(
     val material: Material,
     private val firstLayer: Int,
@@ -46,7 +41,7 @@ class BlockImages : Disposable {
     val isCollidable: Boolean
       get() = material.isCollidable
 
-    /** @return The layer to use because of the neighbours, or [NO_IMAGE] when they do not matter */
+    /** @return [NO_IMAGE] when the neighbours do not matter */
     fun neighborLayer(north: Material, east: Material, south: Material, west: Material): Int {
       for (image in neighborImages) {
         if ((image.north == null || image.north === north) &&
@@ -70,7 +65,6 @@ class BlockImages : Disposable {
   private val firstLayers = HashMap<String, Int>()
   private val materials = IdentityHashMap<Material, MaterialImages>()
 
-  /** The distinct [Material.lightOpacity] values, [MaterialImages.opacityIndex] points into it */
   val opacities: FloatArray = Material.materials.map(Material::lightOpacity).distinct().sorted().toFloatArray()
 
   val textureHandle: Int
@@ -108,9 +102,6 @@ class BlockImages : Disposable {
 
   operator fun get(material: Material): MaterialImages = materials[material] ?: error("Material $material is not in Material.materials")
 
-  internal fun sourceOf(layer: Int): RotatableTextureRegion? = layerSources[layer]?.region
-
-  /** @return The first layer of the image. A rotatable image has one layer per quarter turn */
   private fun addImage(region: RotatableTextureRegion): Int {
     if (region.textureRegionOrNull == null) return NO_IMAGE
     return firstLayers.getOrPut(region.name) {

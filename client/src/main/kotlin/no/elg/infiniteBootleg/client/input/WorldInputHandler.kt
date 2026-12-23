@@ -8,14 +8,11 @@ import no.elg.infiniteBootleg.client.inventory.container.toggleContainer
 import no.elg.infiniteBootleg.client.main.ClientMain
 import no.elg.infiniteBootleg.client.screens.HUDRenderer
 import no.elg.infiniteBootleg.client.screens.WorldScreen
-import no.elg.infiniteBootleg.client.util.isAltPressed
 import no.elg.infiniteBootleg.client.util.isControlPressed
 import no.elg.infiniteBootleg.client.util.isShiftPressed
 import no.elg.infiniteBootleg.client.world.render.ClientWorldRender
 import no.elg.infiniteBootleg.client.world.world.ClientWorld
-import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.main.Main
-import no.elg.infiniteBootleg.core.util.launchOnMain
 import no.elg.infiniteBootleg.core.world.render.WorldRender
 import no.elg.infiniteBootleg.core.world.ticker.Ticker
 
@@ -57,36 +54,6 @@ class WorldInputHandler(private val worldRender: ClientWorldRender) :
       Input.Keys.TAB -> world.controlledPlayerEntities.forEach { it.toggleContainer() }
 
       Input.Keys.F5 -> world.save()
-
-      Input.Keys.F6 -> {
-        launchOnMain {
-          if (isControlPressed()) {
-            val entries = Settings.LightIntensityMapping.entries
-            val nextOrdinal = (Settings.lightIntensityMapping.ordinal + if (isShiftPressed()) -1 else 1).mod(entries.size)
-            Settings.lightIntensityMapping = entries[nextOrdinal]
-          } else if (isAltPressed()) {
-            Settings.lightColorEnergyCompensation = !Settings.lightColorEnergyCompensation
-          } else {
-            val entries = Settings.LightToneMapping.entries
-            val nextOrdinal = (Settings.lightToneMapping.ordinal + if (isShiftPressed()) -1 else 1).mod(entries.size)
-            Settings.lightToneMapping = entries[nextOrdinal]
-          }
-          world.recalculateLights()
-        }
-      }
-
-      Input.Keys.F4 -> {
-        launchOnMain {
-          if (isControlPressed()) {
-            val entries = Settings.GlFunc.entries
-            val nextOrdinal = (Settings.outlineFunc.ordinal + if (isShiftPressed()) -1 else 1).mod(entries.size)
-            Settings.outlineFunc = entries[nextOrdinal]
-          } else {
-            Settings.outlineHighlightPercent = (Settings.outlineHighlightPercent + ((if (isShiftPressed()) -1f else 1f) * 0.05f)).coerceIn(0f, 1f)
-          }
-          world.redraw()
-        }
-      }
 
       Input.Keys.F12 -> {
         val ticker: Ticker = world.worldTicker

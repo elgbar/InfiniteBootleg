@@ -194,20 +194,6 @@ inline fun isWithinRadius(
   y2: Float
 ): Boolean = isWithinRadius(radius, x2, y2, x1, y1)
 
-@Contract(pure = true)
-fun Chunk.shortestDistanceSquared(block: Block): Float {
-  val (localX, localY) = closestBlockTo(block)
-  return Vector2.dst2(
-    /* x1 = */ chunkX.chunkToWorld(localX) + HALF_BLOCK_SIZE,
-    /* y1 = */ chunkY.chunkToWorld(localY) + HALF_BLOCK_SIZE,
-    /* x2 = */ block.worldX + HALF_BLOCK_SIZE,
-    /* y2 = */ block.worldY + HALF_BLOCK_SIZE
-  )
-}
-
-@Contract(pure = true)
-fun Chunk.isWithinRadius(block: Block, radius: Float): Boolean = shortestDistanceSquared(block) <= radius * radius
-
 /**
  * @param worldX The world x coordinate
  * @param worldY The world y coordinate
@@ -288,10 +274,6 @@ inline fun compactShort(a: Short, b: Short): Int = a.toInt() shl SIZE or (b.toIn
 @Contract(pure = true)
 inline fun compactChunkToWorld(chunkPos: ChunkCompactLoc, localX: LocalCoord, localY: LocalCoord): WorldCompactLoc =
   compactInt(chunkPos.decompactLocX().chunkToWorld(localX), chunkPos.decompactLocY().chunkToWorld(localY))
-
-@Contract(pure = true)
-inline fun compactChunkToWorld(chunk: Chunk, localX: LocalCoord, localY: LocalCoord): WorldCompactLoc =
-  compactInt(chunk.chunkX.chunkToWorld(localX), chunk.chunkY.chunkToWorld(localY))
 
 /**
  * @param this@decompactShortA A long created by [compactFloat]

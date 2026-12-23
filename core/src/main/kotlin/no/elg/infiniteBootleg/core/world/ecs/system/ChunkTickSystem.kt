@@ -34,14 +34,11 @@ class ChunkTickSystem(private val world: World) : EntitySystem(UPDATE_PRIORITY_L
             world.unloadChunk(chunk, force = true)
           }
           unloadQuota--
-        } else {
-          chunk.flushPendingLightUpdates()
-          if (unloadQuota > 0 && shouldUnloadChunk(chunk)) {
-            unloadQuota--
-            launchOnAsyncSuspendable {
-              if (shouldUnloadChunk(chunk)) {
-                world.unloadChunk(chunk)
-              }
+        } else if (unloadQuota > 0 && shouldUnloadChunk(chunk)) {
+          unloadQuota--
+          launchOnAsyncSuspendable {
+            if (shouldUnloadChunk(chunk)) {
+              world.unloadChunk(chunk)
             }
           }
         }

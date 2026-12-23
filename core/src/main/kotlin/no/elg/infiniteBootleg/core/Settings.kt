@@ -1,7 +1,6 @@
 package no.elg.infiniteBootleg.core
 
 import com.badlogic.gdx.Gdx
-import com.badlogic.gdx.graphics.GL20
 import no.elg.infiniteBootleg.core.main.Main
 import no.elg.infiniteBootleg.core.util.IllegalAction
 import no.elg.infiniteBootleg.core.util.asWorldSeed
@@ -50,63 +49,6 @@ object Settings {
   var renderLight = true
   var msaa = 0
 
-  /**
-   * Which implementation renders the light. [LightRenderer.CPU] is the legacy per-block lighting, kept to compare results against [LightRenderer.GPU]
-   */
-  var lightRenderer: LightRenderer = LightRenderer.GPU
-
-  enum class LightRenderer {
-    CPU,
-    GPU
-  }
-
-  /**
-   * If the legacy per-block light ([no.elg.infiniteBootleg.core.world.blocks.BlockLight]) is calculated and rendered.
-   *
-   * Only clients render light, so a server never calculates it. Game rules must use [no.elg.infiniteBootleg.core.world.light.LightQuery] instead
-   */
-  val legacyLightingActive: Boolean get() = renderLight && lightRenderer == LightRenderer.CPU && client
-  val gpuLightingActive: Boolean get() = renderLight && lightRenderer == LightRenderer.GPU && client
-
-  var drawBlocksFromData = true
-
-  /** If blocks are drawn straight from the world's data instead of from chunk textures. The legacy light only exists in the chunk textures, so it needs them */
-  val blockDataActive: Boolean get() = drawBlocksFromData && !legacyLightingActive && client
-
-  var lightToneMapping: LightToneMapping = REINHARD_JODIE_LUMINANCE_BY_COLOR
-
-  enum class LightToneMapping {
-    REINHARD,
-    REINHARD_JODIE_LUMINANCE_BY_INTENSITY,
-    REINHARD_JODIE_LUMINANCE_BY_COLOR,
-    CLAMP
-  }
-
-  var lightIntensityMapping: LightIntensityMapping = LightIntensityMapping.SMOOTH_FALLOFF_LINEAR_SPACE
-
-  enum class LightIntensityMapping {
-    LINEAR,
-    SMOOTH_FALLOFF_LINEAR_SPACE,
-    SMOOTH_FALLOFF_SQUARED_SPACE
-  }
-
-  var outlineFunc: GlFunc = GlFunc.FUNC_SUBTRACT
-  var outlineHighlightPercent: Float = 0.1f
-
-  enum class GlFunc(val gl: Int) {
-    FUNC_ADD(GL20.GL_FUNC_ADD),
-    FUNC_SUBTRACT(GL20.GL_FUNC_SUBTRACT),
-    FUNC_REVERSE_SUBTRACT(GL20.GL_FUNC_REVERSE_SUBTRACT),
-    FUNC_MIN(0x8007),
-    FUNC_MAX(0x8008)
-  }
-
-  var lightIntensityMultiplier: Float = 1.0f
-
-  var lightColorEnergyCompensation = true
-
-  var lightOcclusion = true
-
   var renderBox2dDebug = false
 
   var debugGpuLightOpacity = false
@@ -115,17 +57,11 @@ object Settings {
 
   var gpuLightAlwaysAccumulate = false
 
-  var debugEntityLight = false
-
   var debugBlockLight = false
 
   var debugEntityMarkerBlocks = false
 
   var renderChunkBounds = false
-
-  var renderChunkUpdates = false
-
-  var renderBlockLightUpdates = false
 
   var renderLeafDecay = false
 
@@ -177,7 +113,6 @@ object Settings {
   var host = ""
   var stageDebug = false
   var viewDistance = 6 // ish max chunks when fully zoomed out
-  var chunksToRenderEachFrame = 20
 
   var vsync = true
     set(value) {

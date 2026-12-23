@@ -37,11 +37,7 @@ import java.nio.IntBuffer
 import kotlin.math.max
 import kotlin.math.min
 
-/**
- * One [BlockTexel] for every block in view, on the GPU and as a copy here. Only what changed is worked out again.
- *
- * Everything except the event listener must be called on the render thread
- */
+/** Everything except the event listener must be called on the render thread */
 class BlockRegion(private val world: World) : Disposable {
 
   private val imagesDelegate = lazy { BlockImages() }
@@ -57,10 +53,9 @@ class BlockRegion(private val world: World) : Disposable {
   private var texels: IntBuffer = BufferUtils.newIntBuffer(0)
   private var spareTexels: IntBuffer = texels
 
-  /** The loaded chunk in each slot, row by row */
   private var slotChunks: Array<Chunk?> = emptyArray()
 
-  /** The top light-blocking block of every column, and of one more column on each side as the skylight sources depend on the neighbours */
+  /** Has one more column on each side than [area], as the skylight sources depend on the neighbours */
   private var topLights = IntArray(0)
 
   private var firstDirtyRow = Int.MAX_VALUE
@@ -102,7 +97,7 @@ class BlockRegion(private val world: World) : Disposable {
       }
     }
 
-  /** Make the region describe [newView] and the world as it is now. Must be called outside of any batch */
+  /** Must be called outside of any batch */
   fun update(newView: ChunksInViewSnapshot) {
     if (listener == null) {
       listener = registerListener()
@@ -150,13 +145,13 @@ class BlockRegion(private val world: World) : Disposable {
     upload(moved)
   }
 
-  /** @return The areas where the light may have changed since the last call. They do not overlap */
+  /** @return Areas that do not overlap */
   fun takeLightChanges(): List<BlockRect> = lightChanges.also { lightChanges = emptyList() }
 
-  /** @return If the block is open sky, which is always fully lit, or `null` when it is outside the region */
+  /** @return `null` when the block is outside the region */
   fun isSky(worldX: WorldCoord, worldY: WorldCoord): Boolean? = if (area.contains(worldX, worldY)) texelAt(worldX, worldY).isSky else null
 
-  internal fun texelAt(worldX: WorldCoord, worldY: WorldCoord): BlockTexel = BlockTexel(texels.get(texelIndex(worldX, worldY)))
+  private fun texelAt(worldX: WorldCoord, worldY: WorldCoord): BlockTexel = BlockTexel(texels.get(texelIndex(worldX, worldY)))
 
   private fun texelIndex(worldX: WorldCoord, worldY: WorldCoord): Int = (worldY - area.minY) * area.width + (worldX - area.minX)
 

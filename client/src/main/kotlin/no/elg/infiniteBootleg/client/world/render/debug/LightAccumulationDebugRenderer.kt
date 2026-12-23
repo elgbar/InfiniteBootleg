@@ -10,7 +10,7 @@ import no.elg.infiniteBootleg.core.world.blocks.Block
  */
 class LightAccumulationDebugRenderer(private val worldRender: ClientWorldRender) : OverlayRenderer {
   override val isActive: Boolean
-    get() = Settings.debugGpuLightAccumulation && Settings.gpuLightingActive
+    get() = Settings.debugGpuLightAccumulation && Settings.renderLight
 
   override fun render() {
     val area = worldRender.blockRegion.area

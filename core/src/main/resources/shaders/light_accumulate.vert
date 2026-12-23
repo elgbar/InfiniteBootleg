@@ -5,7 +5,7 @@ uniform mat4 u_projTrans;
 in vec2 a_position;    // quad corner, region block units
 in vec2 a_lightPos;    // centre of the source block, region block units
 in vec3 a_tint;        // material.lightColor, or white for skylight
-in float a_scale;      // colorCompensation(tint) * lightIntensityMultiplier
+in float a_scale;      // colorCompensation(tint)
 in float a_maxDistance;
 
 flat out vec2 v_lightPos;

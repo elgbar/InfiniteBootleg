@@ -5,9 +5,9 @@ import no.elg.infiniteBootleg.core.util.chunkOffset
 import no.elg.infiniteBootleg.core.util.dst2
 import no.elg.infiniteBootleg.core.util.isWithinRadius
 import no.elg.infiniteBootleg.core.util.worldToChunk
-import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.COMPLETE_DARKNESS
 import no.elg.infiniteBootleg.core.world.blocks.LightMap
 import no.elg.infiniteBootleg.core.world.blocks.LightMap.Companion.Brightness
+import no.elg.infiniteBootleg.core.world.blocks.LightMap.Companion.COMPLETE_DARKNESS
 import no.elg.infiniteBootleg.core.world.blocks.LightMap.Companion.NO_LIGHTS_LIGHT_MAP
 import no.elg.infiniteBootleg.core.world.blocks.LightMap.Companion.SKYLIGHT_LIGHT_MAP
 import no.elg.infiniteBootleg.core.world.chunks.ChunkColumn.Companion.FeatureFlag.BLOCKS_LIGHT_FLAG

@@ -12,17 +12,13 @@ private val logger = KotlinLogging.logger {}
 
 enum class GpuTimingMode {
   OFF,
-
-  /** The GPU reports the time itself and the result is read in a later frame, so the render thread never waits for it */
   QUERY,
 
-  /** Wait for the GPU before and after each section. The waits make the frame slower, so frame times measured in this mode are not comparable */
+  /** The waits make the frame slower, so frame times measured in this mode are not comparable */
   FINISH
 }
 
-/**
- * How long the GPU spends on the GL commands issued between [begin] and [end]. Only one timer can run at a time, time queries do not nest
- */
+/** Only one timer can run at a time, OpenGL time queries do not nest */
 class GpuTimer(val name: String) : Disposable {
 
   private val queryIds = BufferUtils.newIntBuffer(QUERY_COUNT)
@@ -80,7 +76,7 @@ class GpuTimer(val name: String) : Disposable {
     collectFinishedQueries()
     val query = nextQuery
     if (awaitingResult[query]) {
-      // The GPU has not finished any of the queries yet. Asking for a result now would wait for it, so this frame is not measured
+      // Asking for a result before the GPU has it makes this thread wait, so this frame is not measured
       return
     }
     Gdx.gl30.glBeginQuery(GL_TIME_ELAPSED, queryIds.get(query))
@@ -116,11 +112,11 @@ class GpuTimer(val name: String) : Disposable {
     }
   }
 
-  /** Forget the samples, and the queries the GPU has not answered yet so they do not end up in the next samples */
   fun reset() {
     sampleCount = 0
     totalNanos = 0L
     maxNanos = 0L
+    // Drop the queries that are still running too, or they would end up in the next samples
     awaitingResult.fill(false)
   }
 
@@ -163,7 +159,7 @@ class GpuTimer(val name: String) : Disposable {
       }
     }
 
-    /** @return how many bits the driver counts elapsed time with, `0` when it does not support timing at all */
+    /** @return `0` when the driver does not support timing at all */
     fun timerQueryBits(): Int {
       val bits = BufferUtils.newIntBuffer(1)
       Gdx.gl30.glGetQueryiv(GL_TIME_ELAPSED, GL_QUERY_COUNTER_BITS, bits)
@@ -175,9 +171,8 @@ class GpuTimer(val name: String) : Disposable {
 class GpuTimers : Disposable {
 
   val lightPass = GpuTimer("light pass")
-  val chunkLayer = GpuTimer("chunk layer")
-  val composite = GpuTimer("composite")
-  private val timers = listOf(lightPass, chunkLayer, composite)
+  val blockLayer = GpuTimer("block layer")
+  private val timers = listOf(lightPass, blockLayer)
 
   var mode = GpuTimingMode.OFF
     set(value) {
@@ -196,7 +191,6 @@ class GpuTimers : Disposable {
     framesInLogWindow = 0
   }
 
-  /** Call once per rendered frame */
   fun frame() {
     if (!logEachSecond || mode == GpuTimingMode.OFF) return
     framesInLogWindow++

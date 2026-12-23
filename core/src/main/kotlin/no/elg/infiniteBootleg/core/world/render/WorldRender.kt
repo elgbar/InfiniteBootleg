@@ -56,7 +56,7 @@ interface WorldRender :
      * One of the these chunks comes from the need that the player should not see that a chunks
      * loads in.
      */
-    const val CHUNKS_IN_VIEW_PADDING_RENDER = 1
+    const val CHUNKS_IN_VIEW_PADDING_RENDER = (World.LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA + Chunk.CHUNK_SIZE - 1) / Chunk.CHUNK_SIZE
 
     /**
      * How many chunks to the sides extra should be included.

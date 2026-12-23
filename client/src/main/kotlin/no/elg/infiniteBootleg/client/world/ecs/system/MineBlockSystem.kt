@@ -105,7 +105,7 @@ object MineBlockSystem : IteratingSystem(localPlayerFamily, UPDATE_PRIORITY_DEFA
             val canBeRemoved = toolCount.coerceAtMost(justMinedGiveSize)
             justMinedGive.take(canBeRemoved.toInt())
           }
-          val removedGiven = world.removeBlocks(validJustMinedGive, giveTo = entity, prioritize = true)
+          val removedGiven = world.removeBlocks(validJustMinedGive, giveTo = entity)
 
           // Then if the tool have any leftover we remove those blocks the tool is ineffective against
           val justMinedDiscardSize = justMinedDiscard.size.toUInt()
@@ -117,7 +117,7 @@ object MineBlockSystem : IteratingSystem(localPlayerFamily, UPDATE_PRIORITY_DEFA
             val canBeRemoved = updatedToolCount.coerceAtMost(justMinedDiscardSize)
             justMinedDiscard.take((canBeRemoved).toInt())
           }
-          val removedDiscard = world.removeBlocks(validJustDoneDiscard, prioritize = true)
+          val removedDiscard = world.removeBlocks(validJustDoneDiscard)
 
           container.remove(selectedItem, (removedGiven.size + removedDiscard.size).toUInt())
         }

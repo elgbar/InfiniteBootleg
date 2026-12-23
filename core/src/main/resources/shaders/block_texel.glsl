@@ -1,6 +1,6 @@
 #include "generated_constants.glsl"
 
-uniform usampler2D u_blocks; // one texel per block, row 0 = lowest row of the region
+uniform usampler2D u_blocks; // row 0 is the lowest row of the region
 
 uint blockTexel(ivec2 block) { return texelFetch(u_blocks, block, 0).r; }
 

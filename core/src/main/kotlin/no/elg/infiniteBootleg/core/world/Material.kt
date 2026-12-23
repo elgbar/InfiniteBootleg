@@ -413,36 +413,30 @@ sealed interface Material : ContainerElement {
    *
    * @return number of blocks that were not created
    */
-  fun createBlocks(world: World, locs: LongArray, prioritize: Boolean = true, allowOverwriteNonAir: Boolean = false): UInt =
-    createBlocks(world, LongIterators.wrap(locs), prioritize, allowOverwriteNonAir)
+  fun createBlocks(world: World, locs: LongArray, allowOverwriteNonAir: Boolean = false): UInt = createBlocks(world, LongIterators.wrap(locs), allowOverwriteNonAir)
 
   /**
    * Create blocks of this material at the given locations
    *
    * @return number of blocks that were not created
    */
-  fun createBlocks(world: World, locs: Iterable<WorldCompactLoc>, prioritize: Boolean = true, allowOverwriteNonAir: Boolean = false): UInt =
-    createBlocks(world, LongIterators.asLongIterator(locs.iterator()), prioritize, allowOverwriteNonAir)
+  fun createBlocks(world: World, locs: Iterable<WorldCompactLoc>, allowOverwriteNonAir: Boolean = false): UInt =
+    createBlocks(world, LongIterators.asLongIterator(locs.iterator()), allowOverwriteNonAir)
 
   /**
    * Create blocks of this material at the given locations
    *
    * @return number of blocks that were not created
    */
-  fun createBlocks(world: World, locs: FastUtilLongIterator, prioritize: Boolean = true, allowOverwriteNonAir: Boolean = false): UInt {
-    val chunks = mutableSetOf<Chunk>()
+  fun createBlocks(world: World, locs: FastUtilLongIterator, allowOverwriteNonAir: Boolean = false): UInt {
     var notCreated = 0
     for ((worldX, worldY) in locs) {
       if (allowOverwriteNonAir || world.isAirBlock(worldX, worldY)) {
-        val block = world.setBlock(worldX, worldY, this, false, prioritize)
-        chunks += block?.chunk ?: let {
+        val block = world.setBlock(worldX, worldY, this)
+        if (block == null) {
           notCreated++
-          continue
         }
       }
-    }
-    for (chunk in chunks) {
-      chunk.dirty(prioritize)
     }
     return notCreated.toUInt()
   }

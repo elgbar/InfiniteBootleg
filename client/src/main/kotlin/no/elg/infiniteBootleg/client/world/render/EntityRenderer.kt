@@ -20,18 +20,14 @@ import no.elg.infiniteBootleg.core.Settings.renderEntityPosDifference
 import no.elg.infiniteBootleg.core.api.Renderer
 import no.elg.infiniteBootleg.core.util.CompatShapeRenderer
 import no.elg.infiniteBootleg.core.util.safeUse
-import no.elg.infiniteBootleg.core.util.worldToBlock
 import no.elg.infiniteBootleg.core.util.worldToScreen
 import no.elg.infiniteBootleg.core.world.Staff
 import no.elg.infiniteBootleg.core.world.blocks.Block
-import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.HALF_BLOCK_TEXTURE_SIZE_F
-import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.LIGHT_RESOLUTION
 import no.elg.infiniteBootleg.core.world.box2d.degrees
 import no.elg.infiniteBootleg.core.world.box2d.extensions.position
 import no.elg.infiniteBootleg.core.world.box2d.extensions.rotation
 import no.elg.infiniteBootleg.core.world.box2d.extensions.x
 import no.elg.infiniteBootleg.core.world.box2d.extensions.y
-import no.elg.infiniteBootleg.core.world.chunks.ChunkColumn
 import no.elg.infiniteBootleg.core.world.ecs.components.Box2DBodyComponent
 import no.elg.infiniteBootleg.core.world.ecs.components.Box2DBodyComponent.Companion.box2d
 import no.elg.infiniteBootleg.core.world.ecs.components.GroundedComponent.Companion.groundedComponentOrNull
@@ -55,12 +51,7 @@ import kotlin.math.abs
 class EntityRenderer(private val worldRender: ClientWorldRender) : Renderer {
 
   private val nameLayout = GlyphLayout()
-  private val lightVector: Vector2 = Vector2()
   private val posVector: Vector2 = Vector2()
-
-  private val entityLightDebugColor: Color = Color()
-  private var entityLightDebugXSubCell: Int = 0
-  private var entityLightDebugYSubCell: Int = 0
 
   private val shapeRenderer: ShapeRenderer = CompatShapeRenderer().also {
     it.setAutoShapeType(true)
@@ -95,51 +86,6 @@ class EntityRenderer(private val worldRender: ClientWorldRender) : Renderer {
     return textureRegion
   }
 
-  private fun setupEntityLight(centerPos: Vector2) {
-    // Without the legacy light the entity is drawn unlit, the GPU light is applied on top of it
-    if (Settings.legacyLightingActive) {
-      val blockX = centerPos.x.worldToBlock()
-      val blockY = centerPos.y.worldToBlock()
-      val topBlockY = world.getTopBlockWorldY(blockX, ChunkColumn.Companion.FeatureFlag.BLOCKS_LIGHT_FLAG)
-      if (blockY > topBlockY) {
-        if (Settings.debugEntityLight) {
-          lightVector.set(blockX.worldToScreen(), (topBlockY + 1).worldToScreen())
-        }
-        batch.color = Color.WHITE
-      } else {
-        val blockLight = world.getBlockLight(blockX, blockY, false)
-        if (blockLight != null) {
-          if (blockLight.isSkylight) {
-            batch.color = Color.WHITE
-          } else if (blockLight.isLit) {
-            entityLightDebugXSubCell = calcLightSubCell(centerPos.x)
-            entityLightDebugYSubCell = calcLightSubCell(centerPos.y)
-            val cellLight = blockLight.lightMap[entityLightDebugXSubCell, entityLightDebugYSubCell]
-            batch.setColor(cellLight.r, cellLight.g, cellLight.b, 1f)
-          } else {
-            batch.color = Color.BLACK
-          }
-          if (Settings.debugEntityLight) {
-            lightVector.set(blockX.worldToScreen(), blockY.worldToScreen())
-          }
-        } else {
-          if (Settings.debugEntityLight) {
-            lightVector.setZero()
-          }
-          batch.color = Color.WHITE
-        }
-      }
-    } else {
-      if (Settings.debugEntityLight) {
-        lightVector.setZero()
-      }
-      batch.color = Color.WHITE
-    }
-    if (Settings.debugEntityLight) {
-      entityLightDebugColor.set(batch.color)
-    }
-  }
-
   fun drawBox2d(box2d: Box2DBodyComponent, texture: TextureRegion, screenX: Float, screenY: Float) {
     if (box2d.fixedRotation) {
       batch.draw(texture, screenX, screenY, box2d.worldWidth, box2d.worldHeight)
@@ -166,7 +112,7 @@ class EntityRenderer(private val worldRender: ClientWorldRender) : Renderer {
       val lastSpellCaste = entity.lastSpellCastOrNull
       if (lastSpellCaste.canNotCastAgain()) {
         batch.end() // End the batch to draw the shape renderer
-        val shapes = if (worldRender.isLitWhileDrawn) worldRender.litShaders.shapeRenderer else shapeRenderer
+        val shapes = if (Settings.renderLight) worldRender.litShaders.shapeRenderer else shapeRenderer
         shapes.color = Color.GREEN
         shapes.safeUse(ShapeRenderer.ShapeType.Line, batch.projectionMatrix) {
           val width = size
@@ -187,15 +133,6 @@ class EntityRenderer(private val worldRender: ClientWorldRender) : Renderer {
       val font = ClientMain.inst().assets.font10pt
       nameLayout.setText(font, name, batch.color, 0f, Align.center, false)
       font.draw(batch, nameLayout, screenX + box2d.worldWidth / 2f, screenY + box2d.worldHeight + font.capHeight + font.lineHeight / 2f)
-    }
-  }
-
-  fun debugEntityLight() {
-    if (Settings.debugEntityLight) {
-      batch.color = entityLightDebugColor // Make sure we can see the debug light
-      val xOffset = entityLightDebugXSubCell * HALF_BLOCK_TEXTURE_SIZE_F
-      val yOffset = entityLightDebugYSubCell * HALF_BLOCK_TEXTURE_SIZE_F
-      batch.draw(ClientMain.inst().assets.whiteTexture.textureRegion, lightVector.x + xOffset, lightVector.y + yOffset, HALF_BLOCK_TEXTURE_SIZE_F, HALF_BLOCK_TEXTURE_SIZE_F)
     }
   }
 
@@ -240,7 +177,7 @@ class EntityRenderer(private val worldRender: ClientWorldRender) : Renderer {
       activeScreenY = (centerPos.y - box2d.halfBox2dHeight).worldToScreen()
     }
 
-    setupEntityLight(centerPos)
+    batch.color = Color.WHITE
 
     // Draw with a tint if there is one
     entity.tintedComponentOrNull?.also {
@@ -274,7 +211,6 @@ class EntityRenderer(private val worldRender: ClientWorldRender) : Renderer {
     }
     drawHolding(entity, activeScreenX, activeScreenY)
     drawName(entity, box2d, activeScreenX, activeScreenY)
-    debugEntityLight()
   }
 
   companion object {
@@ -282,7 +218,5 @@ class EntityRenderer(private val worldRender: ClientWorldRender) : Renderer {
     val ASHLEY_COLOR = Color(1f, 0f, 0f, 0.33f)
     val BOX2D_COLOR = Color(0f, 0f, 1f, 0.33f)
     val SERVER_COLOR = Color(0f, 1f, 0f, 0.33f)
-
-    fun calcLightSubCell(coord: Float): Int = ((coord - coord.worldToBlock()) * LIGHT_RESOLUTION).toInt()
   }
 }

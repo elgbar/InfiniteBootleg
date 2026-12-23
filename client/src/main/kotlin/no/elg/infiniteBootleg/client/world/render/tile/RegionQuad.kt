@@ -7,7 +7,6 @@ import com.badlogic.gdx.graphics.VertexAttributes
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.Disposable
 
-/** One quad with corners from 0,0 to 1,1 in `a_position` */
 class RegionQuad : Disposable {
 
   private val mesh = Mesh(

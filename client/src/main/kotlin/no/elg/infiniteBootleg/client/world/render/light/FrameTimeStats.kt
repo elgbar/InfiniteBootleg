@@ -1,8 +1,6 @@
 package no.elg.infiniteBootleg.client.world.render.light
 
-/**
- * @param frameNanos how long each frame took, only the first [count] are used
- */
+/** @param frameNanos Only the first [count] are used */
 class FrameTimeStats(frameNanos: LongArray, count: Int) {
 
   private val sortedNanos = frameNanos.copyOf(count).also { it.sort() }
@@ -12,10 +10,7 @@ class FrameTimeStats(frameNanos: LongArray, count: Int) {
   val maxMillis: Double = if (sortedNanos.isEmpty()) Double.NaN else sortedNanos.last() / NANOS_PER_MILLI
   val fps: Double = MILLIS_PER_SECOND / meanMillis
 
-  /**
-   * @param percentile in `1..100`
-   * @return the shortest frame time that at least [percentile] percent of the frames stayed within (nearest rank)
-   */
+  /** @return The shortest frame time that at least [percentile] percent of the frames stayed within (nearest rank) */
   fun percentileMillis(percentile: Int): Double {
     require(percentile in 1..100) { "Percentile must be in 1..100, got $percentile" }
     if (sortedNanos.isEmpty()) return Double.NaN

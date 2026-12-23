@@ -17,7 +17,7 @@ class LightOpacityDebugRenderer(private val worldRender: ClientWorldRender) :
   private val shader by shaderDelegate
 
   override val isActive: Boolean
-    get() = Settings.debugGpuLightOpacity && Settings.gpuLightingActive
+    get() = Settings.debugGpuLightOpacity && Settings.renderLight
 
   override fun render() {
     val region = worldRender.blockRegion

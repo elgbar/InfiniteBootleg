@@ -20,9 +20,9 @@ import no.elg.infiniteBootleg.client.world.render.tile.RegionQuad
 import no.elg.infiniteBootleg.client.world.render.tile.WorldShaders
 import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.util.WorldCoord
-import no.elg.infiniteBootleg.core.world.blocks.BlockLight.Companion.LIGHT_RESOLUTION
 import no.elg.infiniteBootleg.core.world.blocks.CellLight
 import no.elg.infiniteBootleg.core.world.blocks.LightMap
+import no.elg.infiniteBootleg.core.world.blocks.LightMap.Companion.LIGHT_RESOLUTION
 import no.elg.infiniteBootleg.core.world.light.BlockRect
 import no.elg.infiniteBootleg.core.world.light.LightModel
 import no.elg.infiniteBootleg.core.world.light.LightReach
@@ -57,25 +57,18 @@ class GpuLightTextureUpdater : Disposable {
   var passCount = 0
     private set
 
-  /** The settings the light in [fbo] was made with, `null` when [fbo] holds no light yet */
-  private var accumulatedWith: LightPassSettings? = null
-  private var resolvedWith: Settings.LightToneMapping? = null
-
   private val projection = Matrix4()
 
-  /** The raw light, one pixel per subcell */
   var fbo: FrameBuffer? = null
     private set
 
   /** Swapped with [fbo] when the region moves, as a framebuffer cannot be copied onto itself */
   private var spareFbo: FrameBuffer? = null
-
-  /** The blocks [fbo] covers */
   private var fboArea = BlockRect(0, 0, 0, 0)
 
   private var resolvedFbo: FrameBuffer? = null
 
-  /** The light to multiply the world with: tone mapped, and white for open sky. One pixel per subcell, `null` before the first [accumulate] */
+  /** `null` before the first [accumulate] */
   val finalLight: Texture? get() = resolvedFbo?.colorBufferTexture
 
   /** RGBA of the 2x2 subcells of one block, for [readRawLightMap] */
@@ -84,37 +77,24 @@ class GpuLightTextureUpdater : Disposable {
   /** 16 ints, as some drivers write more than one value for glGetIntegerv */
   private val boundFramebuffer = BufferUtils.newIntBuffer(16)
 
-  /**
-   * Bring the light up to date with [region] and the light settings. Only the areas a change can reach are calculated again,
-   * unless [forceEverything].
-   * Must be called on the render thread, outside of any batch, after [BlockRegion.update]
-   */
+  /** Must be called on the render thread, outside of any batch, after [BlockRegion.update] */
   fun accumulate(world: World, region: BlockRegion, forceEverything: Boolean = Settings.gpuLightAlwaysAccumulate) {
     val area = region.area
     if (area.isEmpty) return
     val changes = region.takeLightChanges()
-    val settings = LightPassSettings(
-      intensityMapping = Settings.lightIntensityMapping,
-      occlusion = Settings.lightOcclusion,
-      intensityMultiplier = Settings.lightIntensityMultiplier,
-      colorEnergyCompensation = Settings.lightColorEnergyCompensation
-    )
     val moved = area != fboArea
     if (moved) {
       moveTo(area)
     }
 
-    val everything = settings != accumulatedWith || forceEverything || changes.sumOf(BlockRect::area) * FULL_PASS_DIVISOR > area.area
+    val everything = forceEverything || changes.sumOf(BlockRect::area) * FULL_PASS_DIVISOR > area.area
     val areas = if (everything) listOf(area) else changes
     if (areas.isNotEmpty()) {
       accumulateAreas(world, region, areas)
-      accumulatedWith = settings
     }
-    val toneMapping = Settings.lightToneMapping
-    val resolveAreas = if (moved || toneMapping != resolvedWith) listOf(area) else areas
+    val resolveAreas = if (moved) listOf(area) else areas
     if (resolveAreas.isNotEmpty()) {
-      resolve(region, resolveAreas, toneMapping)
-      resolvedWith = toneMapping
+      resolve(region, resolveAreas)
     }
   }
 
@@ -135,8 +115,6 @@ class GpuLightTextureUpdater : Disposable {
       shader.use { shader ->
         // Region block units to the whole framebuffer, so one block covers LIGHT_RESOLUTION pixels
         shader.setUniformMatrix("u_projTrans", projection)
-        shader.setUniformi("u_intensityMapping", Settings.lightIntensityMapping.ordinal)
-        shader.setUniformi("u_occlusion", if (Settings.lightOcclusion) 1 else 0)
         val opacities = region.images.opacities
         shader.setUniform1fv("u_opacities", opacities, 0, opacities.size)
         region.bind(BLOCKS_UNIT)
@@ -160,14 +138,13 @@ class GpuLightTextureUpdater : Disposable {
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
   }
 
-  private fun resolve(region: BlockRegion, areas: List<BlockRect>, toneMapping: Settings.LightToneMapping) {
+  private fun resolve(region: BlockRegion, areas: List<BlockRect>) {
     val rawLight = fbo?.colorBufferTexture ?: return
     val target = resolvedFbo ?: return
     target.use {
       Gdx.gl.glDisable(GL20.GL_BLEND)
       Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST)
       resolveShader.use { shader ->
-        shader.setUniformi("u_toneMapping", toneMapping.ordinal)
         region.bind(BLOCKS_UNIT)
         shader.setUniformi("u_blocks", BLOCKS_UNIT)
         rawLight.bind(RAW_LIGHT_UNIT)
@@ -193,7 +170,7 @@ class GpuLightTextureUpdater : Disposable {
     )
   }
 
-  /** Make the framebuffers cover [newArea], and keep the light of the blocks that were already covered. The rest is undefined until it is accumulated */
+  /** The light of blocks that were not already covered is undefined until it is accumulated */
   private fun moveTo(newArea: BlockRect) {
     val oldArea = fboArea
     val oldFbo = fbo
@@ -267,11 +244,7 @@ class GpuLightTextureUpdater : Disposable {
     return LightMap(x0y0 = cell(0), x0y1 = cell(2), x1y0 = cell(1), x1y1 = cell(3))
   }
 
-  /**
-   * Read the raw light of the whole region back from [fbo]. Waits for the GPU like [readRawLightMap], and allocates the copy, so only for one-off checks
-   *
-   * @return `null` when there is no light yet
-   */
+  /** Waits for the GPU like [readRawLightMap] and allocates the copy, so only for one-off checks */
   fun readRawLight(): RawLightSnapshot? {
     val fbo = fbo ?: return null
     val pixels = BufferUtils.newFloatBuffer(fbo.width * fbo.height * RawLightSnapshot.COMPONENTS)
@@ -301,7 +274,7 @@ class GpuLightTextureUpdater : Disposable {
       lightX = source.worldX - originX + 0.5f,
       lightY = source.worldY - originY + 0.5f,
       tint = tint,
-      scale = LightModel.colorCompensation(tint) * Settings.lightIntensityMultiplier,
+      scale = LightModel.colorCompensation(tint),
       maxDistance = LightModel.maxDistance(source.material)
     )
   }
@@ -372,14 +345,6 @@ class GpuLightTextureUpdater : Disposable {
     spareFbo = null
     resolvedFbo = null
   }
-
-  /** Everything the light pass reads besides the world. All light must be calculated again when any of these differ, so anything new it reads belongs here */
-  private data class LightPassSettings(
-    val intensityMapping: Settings.LightIntensityMapping,
-    val occlusion: Boolean,
-    val intensityMultiplier: Float,
-    val colorEnergyCompensation: Boolean
-  )
 
   companion object {
     private const val BLOCKS_UNIT = 1

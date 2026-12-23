@@ -11,17 +11,16 @@ import ktx.graphics.use
 import no.elg.infiniteBootleg.core.world.blocks.Block
 import no.elg.infiniteBootleg.core.world.light.BlockRect
 
-/** Shaders that multiply sprites and shapes with the light at the place in the world each pixel is drawn */
 class LitShaders : Disposable {
 
-  private val spriteShader = WorldShaders.load("sprite_batch_lit.vert", "sprite_batch_lit.frag")
-  private val shapeShader = WorldShaders.load("shape_renderer_lit.vert", "shape_renderer_lit.frag")
+  private val spriteShader = WorldShaders.load("sprite_batch.vert", "sprite_batch_lit.frag")
+  private val shapeShader = WorldShaders.load("shape_renderer.vert", "shape_renderer_lit.frag")
 
   val shapeRenderer = ShapeRenderer(MAX_SHAPE_VERTICES, shapeShader).also { it.setAutoShapeType(true) }
 
-  /** Draw what [action] draws with [batch] and [shapeRenderer] lit by [light], which covers [area] */
   fun use(batch: SpriteBatch, light: Texture, area: BlockRect, action: () -> Unit) {
     light.bind(LIGHT_UNIT)
+    // SpriteBatch binds its textures to the active unit and samples unit 0
     Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
     shapeShader.use { setLight(it, area) }
     batch.shader = spriteShader

@@ -17,7 +17,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import ktx.async.interval
 import ktx.collections.GdxArray
@@ -79,7 +78,6 @@ import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.materialOrAir
 import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.remove
 import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.worldX
 import no.elg.infiniteBootleg.core.world.blocks.Block.Companion.worldY
-import no.elg.infiniteBootleg.core.world.blocks.BlockLight
 import no.elg.infiniteBootleg.core.world.box2d.VoidPointerManager
 import no.elg.infiniteBootleg.core.world.box2d.WorldBody
 import no.elg.infiniteBootleg.core.world.chunks.Chunk
@@ -284,13 +282,8 @@ abstract class World(
 
     EventManager.oneShotListener<InitialChunksOfWorldLoadedEvent> {
       launchOnMainSuspendable {
-        readChunks { readableChunks ->
-          readableChunks.values.forEach(Chunk::updateAllBlockLights)
-        }
         if (Main.isAuthoritative) {
-          // Add a delay to make sure the light is calculated
           launchOnBox2dSuspendable {
-            delay(200L)
             // World must be set to loaded before dispatching WorldLoadedEvent
             metadata.isLoaded = true
             EventManager.dispatchEvent(WorldLoadedEvent(world))
@@ -729,7 +722,6 @@ abstract class World(
    * @param worldX        The x coordinate from world view
    * @param worldY        The y coordinate from world view
    * @param material      The new material to at given location
-   * @param updateTexture If the texture of the corresponding chunk should be updated
    * @see Chunk.setBlock
    */
   @IgnorableReturnValue
@@ -737,58 +729,41 @@ abstract class World(
     worldX: WorldCoord,
     worldY: WorldCoord,
     material: Material,
-    updateTexture: Boolean = true,
-    prioritize: Boolean = false,
     loadChunk: Boolean = true,
     onBlockEntityAddedCallback: ((Block, Entity) -> Unit)? = null
   ): Block? =
     actionOnBlock(worldX, worldY, loadChunk) { localX, localY, nullableChunk ->
       val chunk = nullableChunk ?: return@actionOnBlock null
-      chunk.setBlock(localX, localY, material, updateTexture, prioritize, onBlockEntityAddedCallback = onBlockEntityAddedCallback)
+      chunk.setBlock(localX, localY, material, onBlockEntityAddedCallback = onBlockEntityAddedCallback)
     }
 
   /**
    * Set a block at a given location
    *
    * @param block  The block at the given location
-   * @param updateTexture If the texture of the corresponding chunk should be updated
    */
   @IgnorableReturnValue
-  fun setBlock(block: Block, updateTexture: Boolean = true, prioritize: Boolean = false, loadChunk: Boolean = true): Block? =
+  fun setBlock(block: Block, loadChunk: Boolean = true): Block? =
     actionOnBlock(block.worldX, block.worldY, loadChunk) { localX, localY, nullableChunk ->
       val chunk = nullableChunk ?: return@actionOnBlock null
-      chunk.setBlock(localX, localY, block, updateTexture, prioritize)
+      chunk.setBlock(localX, localY, block)
     }
 
   @IgnorableReturnValue
-  fun setBlock(
-    worldX: WorldCoord,
-    worldY: WorldCoord,
-    protoBlock: ProtoWorld.Block?,
-    updateTexture: Boolean = true,
-    prioritize: Boolean = false,
-    sendUpdatePacket: Boolean = true
-  ): Block? =
+  fun setBlock(worldX: WorldCoord, worldY: WorldCoord, protoBlock: ProtoWorld.Block?, sendUpdatePacket: Boolean = true): Block? =
     actionOnBlock(worldX, worldY, false) { localX, localY, nullableChunk ->
       val chunk = nullableChunk ?: return@actionOnBlock null
       val block = Block.fromProto(this, chunk, localX, localY, protoBlock)
-      chunk.setBlock(localX, localY, block, updateTexture, prioritize, sendUpdatePacket)
+      chunk.setBlock(localX, localY, block, sendUpdatePacket)
     }
 
   /**
    * @param worldX The x coordinate from world view
    * @param worldY The y coordinate from world view
-   * @param updateTexture If the texture of the corresponding chunk should be updated
    */
   @IgnorableReturnValue
-  fun removeBlock(
-    worldX: WorldCoord,
-    worldY: WorldCoord,
-    loadChunk: Boolean = true,
-    updateTexture: Boolean = true,
-    prioritize: Boolean = false,
-    sendUpdatePacket: Boolean = true
-  ) = actionOnBlock(worldX, worldY, loadChunk) { localX, localY, chunk -> chunk?.removeBlock(localX, localY, updateTexture, prioritize, sendUpdatePacket) }
+  fun removeBlock(worldX: WorldCoord, worldY: WorldCoord, loadChunk: Boolean = true, sendUpdatePacket: Boolean = true) =
+    actionOnBlock(worldX, worldY, loadChunk) { localX, localY, chunk -> chunk?.removeBlock(localX, localY, sendUpdatePacket) }
 
   /**
    * Check if a given location in the world is [Material.Air] (or internally, doesn't exists)
@@ -942,26 +917,16 @@ abstract class World(
   fun getBlocks(locs: Iterable<WorldCompactLoc>, loadChunk: Boolean = true): Iterable<Block> =
     locs.mapNotNullTo(mutableSetOf()) { (blockX, blockY) -> getBlock(blockX, blockY, loadChunk) }
 
-  fun removeBlocks(blocks: Iterable<Block>, prioritize: Boolean = false): Set<Block> {
+  fun removeBlocks(blocks: Iterable<Block>): Set<Block> {
     assertNotDisposed()
-    val blockChunks = ObjectOpenHashSet<Chunk>()
-    val removed = ObjectOpenHashSet<Block>()
-    for (block in blocks) {
-      val chunk = block.remove() ?: continue
-      removed += block
-      blockChunks += chunk
-    }
-    for (chunk in blockChunks) {
-      chunk.dirty(prioritize)
-    }
-    return removed
+    return blocks.filterTo(ObjectOpenHashSet<Block>()) { it.remove() != null }
   }
 
   /**
    * @return The blocks actually removed
    */
   @JvmName("removeLocs")
-  fun removeBlocks(blocks: Iterable<WorldCompactLoc>, giveTo: Entity? = null, prioritize: Boolean = false): Set<Block> {
+  fun removeBlocks(blocks: Iterable<WorldCompactLoc>, giveTo: Entity? = null): Set<Block> {
     assertNotDisposed()
     if (!blocks.iterator().hasNext()) {
       return emptySet()
@@ -979,7 +944,7 @@ abstract class World(
       entity != null && !seenEntity.add(entity.id)
     }
 
-    removeBlocks(toRemove, prioritize)
+    removeBlocks(toRemove)
 
     giveBlocks(toRemove, giveTo)
     return toRemove
@@ -1044,11 +1009,6 @@ abstract class World(
       val chunk = nullableChunk ?: return null
       return chunk.getRawBlock(localX, localY)
     }
-
-  fun getBlockLight(worldX: WorldCoord, worldY: WorldCoord, loadChunk: Boolean = true): BlockLight? {
-    val chunk = getChunkFromWorld(worldX, worldY, loadChunk) ?: return null
-    return chunk.getBlockLight(worldX.chunkOffset(), worldY.chunkOffset())
-  }
 
   /**
    * Calculate the light of single blocks on demand, e.g., for game rules. Works the same on the server and the client
@@ -1455,11 +1415,10 @@ abstract class World(
     const val HALF_BLOCK_SIZE_D = BLOCK_SIZE / 2.0
 
     // Max distance to calculate the light intensity
-    const val LIGHT_SOURCE_MAX_DISTANCE = 20
+    const val LIGHT_SOURCE_MAX_DISTANCE = 15
     const val LIGHT_SOURCE_MAX_DISTANCE_F = LIGHT_SOURCE_MAX_DISTANCE.toFloat()
 
     // How far away (radius) to fetch block to look for lights
-    // Note: must be maximum be CHUNK_SIZE otherwise you must fix the chunk update bug where lights updates go past the chunk border
     const val LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA = LIGHT_SOURCE_MAX_DISTANCE + 1
     const val LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_F: Float = LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA.toFloat()
     const val LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA_POW = LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA * LIGHT_SOURCE_LOOK_BLOCKS_WITH_EXTRA
