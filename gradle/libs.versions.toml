@@ -17,7 +17,7 @@ netty = "4.2.22.Final"
 kotlinCoroutines = "1.11.0"
 
 stacktracedecoroutinator = "2.6.6"
-spotless = "8.9.0"
+spotless = "8.10.4"
 versionsPlugin = "0.57.0"
 protobufPlugin = "0.10.0"
 

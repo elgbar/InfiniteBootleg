@@ -109,55 +109,33 @@ public class FastNoiseLite {
   private TransformType3D mWarpTransformType3D = TransformType3D.DefaultOpenSimplex2;
   private double mDomainWarpAmp = 1.0;
 
-  /// <summary>
-  /// Create new FastNoise object with default seed
-  /// </summary>
+  /// <summary> Create new FastNoise object with default seed </summary>
   public FastNoiseLite() {}
 
-  /// <summary>
-  /// Create new FastNoise object with specified seed
-  /// </summary>
+  /// <summary> Create new FastNoise object with specified seed </summary>
   public FastNoiseLite(int seed) {
     setSeed(seed);
   }
 
-  /// <summary>
-  /// Sets seed used for all noise types
-  /// </summary>
-  /// <remarks>
-  /// Default: 1337
-  /// </remarks>
+  /// <summary> Sets seed used for all noise types </summary> <remarks> Default: 1337 </remarks>
   public void setSeed(int seed) {
     mSeed = seed;
   }
 
-  /// <summary>
-  /// Sets frequency for all noise types
-  /// </summary>
-  /// <remarks>
-  /// Default: 0.01
-  /// </remarks>
+  /// <summary> Sets frequency for all noise types </summary> <remarks> Default: 0.01 </remarks>
   public void setFrequency(double frequency) {
     mFrequency = frequency;
   }
 
-  /// <summary>
-  /// Sets noise algorithm used for GetNoise(...)
-  /// </summary>
-  /// <remarks>
-  /// Default: OpenSimplex2
-  /// </remarks>
+  /// <summary> Sets noise algorithm used for GetNoise(...) </summary> <remarks> Default:
+  /// OpenSimplex2 </remarks>
   public void setNoiseType(NoiseType noiseType) {
     mNoiseType = noiseType;
     UpdateTransformType3D();
   }
 
-  /// <summary>
-  /// Sets domain rotation type for 3D Noise and 3D DomainWarp.
-  /// Can aid in reducing directional artifacts when sampling a 2D plane in 3D
-  /// </summary>
-  /// <remarks>
-  /// Default: None
+  /// <summary> Sets domain rotation type for 3D Noise and 3D DomainWarp. Can aid in reducing
+  /// directional artifacts when sampling a 2D plane in 3D </summary> <remarks> Default: None
   /// </remarks>
   public void setRotationType3D(RotationType3D rotationType3D) {
     mRotationType3D = rotationType3D;
@@ -165,128 +143,78 @@ public class FastNoiseLite {
     UpdateWarpTransformType3D();
   }
 
-  /// <summary>
-  /// Sets method for combining octaves in all fractal noise types
-  /// </summary>
-  /// <remarks>
-  /// Default: None
-  /// Note: FractalType.DomainWarp... only affects DomainWarp(...)
-  /// </remarks>
+  /// <summary> Sets method for combining octaves in all fractal noise types </summary> <remarks>
+  /// Default: None Note: FractalType.DomainWarp... only affects DomainWarp(...) </remarks>
   public void setFractalType(FractalType fractalType) {
     mFractalType = fractalType;
   }
 
-  /// <summary>
-  /// Sets octave count for all fractal noise types
-  /// </summary>
-  /// <remarks>
-  /// Default: 3
+  /// <summary> Sets octave count for all fractal noise types </summary> <remarks> Default: 3
   /// </remarks>
   public void setFractalOctaves(int octaves) {
     mOctaves = octaves;
     CalculateFractalBounding();
   }
 
-  /// <summary>
-  /// Sets octave lacunarity for all fractal noise types (hardcoded to 2.0 in old perlin noise)
-  /// </summary>
-  /// <remarks>
-  /// Default: 2.0
-  /// </remarks>
+  /// <summary> Sets octave lacunarity for all fractal noise types (hardcoded to 2.0 in old perlin
+  /// noise) </summary> <remarks> Default: 2.0 </remarks>
   public void setFractalLacunarity(double lacunarity) {
     mLacunarity = lacunarity;
   }
 
-  /// <summary>
-  /// Sets octave gain for all fractal noise types (aka persistence)
-  /// </summary>
-  /// <remarks>
-  /// Default: 0.5
-  /// </remarks>
+  /// <summary> Sets octave gain for all fractal noise types (aka persistence) </summary> <remarks>
+  /// Default: 0.5 </remarks>
   public void setFractalGain(double gain) {
     mGain = gain;
     CalculateFractalBounding();
   }
 
-  /// <summary>
-  /// Sets octave weighting for all none DomainWarp fratal types
-  /// </summary>
-  /// <remarks>
-  /// Default: 0.0
-  /// Note: Keep between 0...1 to maintain -1...1 output bounding
-  /// </remarks>
+  /// <summary> Sets octave weighting for all none DomainWarp fratal types </summary> <remarks>
+  /// Default: 0.0 Note: Keep between 0...1 to maintain -1...1 output bounding </remarks>
   public void setFractalWeightedStrength(double weightedStrength) {
     mWeightedStrength = weightedStrength;
   }
 
-  /// <summary>
-  /// Sets strength of the fractal ping pong effect
-  /// </summary>
-  /// <remarks>
-  /// Default: 2.0
+  /// <summary> Sets strength of the fractal ping pong effect </summary> <remarks> Default: 2.0
   /// </remarks>
   public void setFractalPingPongStrength(double pingPongStrength) {
     mPingPongStrength = pingPongStrength;
   }
 
-  /// <summary>
-  /// Sets distance function used in cellular noise calculations
-  /// </summary>
-  /// <remarks>
-  /// Default: Distance
-  /// </remarks>
+  /// <summary> Sets distance function used in cellular noise calculations </summary> <remarks>
+  /// Default: Distance </remarks>
   public void setCellularDistanceFunction(CellularDistanceFunction cellularDistanceFunction) {
     mCellularDistanceFunction = cellularDistanceFunction;
   }
 
-  /// <summary>
-  /// Sets return type from cellular noise calculations
-  /// </summary>
-  /// <remarks>
-  /// Default: EuclideanSq
-  /// </remarks>
+  /// <summary> Sets return type from cellular noise calculations </summary> <remarks> Default:
+  /// EuclideanSq </remarks>
   public void setCellularReturnType(CellularReturnType cellularReturnType) {
     mCellularReturnType = cellularReturnType;
   }
 
-  /// <summary>
-  /// Sets the maximum distance a cellular point can move from it's grid position
-  /// </summary>
-  /// <remarks>
-  /// Default: 1.0
-  /// Note: Setting this higher than 1 will cause artifacts
+  /// <summary> Sets the maximum distance a cellular point can move from it's grid position
+  /// </summary> <remarks> Default: 1.0 Note: Setting this higher than 1 will cause artifacts
   /// </remarks>
   public void setCellularJitter(double cellularJitter) {
     mCellularJitterModifier = cellularJitter;
   }
 
-  /// <summary>
-  /// Sets the warp algorithm when using DomainWarp(...)
-  /// </summary>
-  /// <remarks>
-  /// Default: OpenSimplex2
-  /// </remarks>
+  /// <summary> Sets the warp algorithm when using DomainWarp(...) </summary> <remarks> Default:
+  /// OpenSimplex2 </remarks>
   public void setDomainWarpType(DomainWarpType domainWarpType) {
     mDomainWarpType = domainWarpType;
     UpdateWarpTransformType3D();
   }
 
-  /// <summary>
-  /// Sets the maximum warp distance from original position when using DomainWarp(...)
-  /// </summary>
-  /// <remarks>
-  /// Default: 1.0
-  /// </remarks>
+  /// <summary> Sets the maximum warp distance from original position when using DomainWarp(...)
+  /// </summary> <remarks> Default: 1.0 </remarks>
   public void setDomainWarpAmp(double domainWarpAmp) {
     mDomainWarpAmp = domainWarpAmp;
   }
 
-  /// <summary>
-  /// 2D noise at given position using current settings
-  /// </summary>
-  /// <returns>
-  /// Noise output bounded between -1...1
-  /// </returns>
+  /// <summary> 2D noise at given position using current settings </summary> <returns> Noise output
+  /// bounded between -1...1 </returns>
   @Deprecated
   public double GetNoise(/*FNLdouble*/ double x, /*FNLdouble*/ double y) {
     x *= mFrequency;
@@ -317,12 +245,8 @@ public class FastNoiseLite {
     };
   }
 
-  /// <summary>
-  /// 3D noise at given position using current settings
-  /// </summary>
-  /// <returns>
-  /// Noise output bounded between -1...1
-  /// </returns>
+  /// <summary> 3D noise at given position using current settings </summary> <returns> Noise output
+  /// bounded between -1...1 </returns>
 
   @Deprecated
   public double GetNoise(/*FNLdouble*/ double x, /*FNLdouble*/ double y, /*FNLdouble*/ double z) {
@@ -382,14 +306,9 @@ public class FastNoiseLite {
     };
   }
 
-  /// <summary>
-  /// 2D warps the input position using current domain warp settings
-  /// </summary>
-  /// <example>
-  /// Example usage with GetNoise
-  /// <code>DomainWarp(coord)
-  /// noise = GetNoise(x, y)</code>
-  /// </example>
+  /// <summary> 2D warps the input position using current domain warp settings </summary> <example>
+  /// Example usage with GetNoise <code>DomainWarp(coord)
+  /// noise = GetNoise(x, y)</code> </example>
   public void DomainWarp(Vector2 coord) {
     switch (mFractalType) {
       case DomainWarpProgressive:
@@ -404,14 +323,9 @@ public class FastNoiseLite {
     }
   }
 
-  /// <summary>
-  /// 3D warps the input position using current domain warp settings
-  /// </summary>
-  /// <example>
-  /// Example usage with GetNoise
-  /// <code>DomainWarp(coord)
-  /// noise = GetNoise(x, y, z)</code>
-  /// </example>
+  /// <summary> 3D warps the input position using current domain warp settings </summary> <example>
+  /// Example usage with GetNoise <code>DomainWarp(coord)
+  /// noise = GetNoise(x, y, z)</code> </example>
   public void DomainWarp(Vector3 coord) {
     switch (mFractalType) {
       case DomainWarpProgressive -> DomainWarpFractalProgressive(coord);
