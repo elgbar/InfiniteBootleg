@@ -208,11 +208,11 @@ object DebugText {
   }
 
   fun counters(builder: StringBuilder, world: ClientWorld) {
-    builder.append("Chunk reads/writes: ").append(world.chunkReads.get()).append(" / ").append(world.chunkWrites.get()).append(" | active listeners: ")
-      .append(EventManager.activeListeners.get()).append(", added/removed ").append(EventManager.registeredListeners.get()).append(" / ")
-      .append(EventManager.unregisteredListeners.get()).append(", active 1sh: ").append(EventManager.activeOneTimeRefListeners.get()).append(" | Dispatched events: ")
-      .append(EventManager.dispatchedEvents.get()).append(" listened to: ").append(EventManager.listenerListenedToEvent.get()).appendLine().append(" > Chunk size avg: ")
-      .append((World.CHUNK_ADDED_THREAD_LOCAL.get() - World.CHUNK_REMOVED_THREAD_LOCAL.get()) / World.CHUNK_THREAD_LOCAL.get())
+    builder.append("Chunk reads/writes: ").append(world.chunkReads.sum()).append(" / ").append(world.chunkWrites.sum()).append(" | active listeners: ")
+      .append(EventManager.activeListeners.sum()).append(", added/removed ").append(EventManager.registeredListeners.sum()).append(" / ")
+      .append(EventManager.unregisteredListeners.sum()).append(", active 1sh: ").append(EventManager.activeOneTimeRefListeners.sum()).append(" | Dispatched events: ")
+      .append(EventManager.dispatchedEvents.sum()).append(" listened to: ").append(EventManager.listenerListenedToEvent.sum()).appendLine().append(" > Chunk size avg: ")
+      .append((World.CHUNK_ADDED_THREAD_LOCAL.sum() - World.CHUNK_REMOVED_THREAD_LOCAL.sum()) / World.CHUNK_THREAD_LOCAL.sum())
   }
 
   fun ents(sb: StringBuilder, world: ClientWorld, mouseWorldX: WorldCoord, mouseWorldY: WorldCoord) {

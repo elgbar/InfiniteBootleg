@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import no.elg.infiniteBootleg.core.util.generateUUIDFromLong
 import no.elg.infiniteBootleg.core.world.loader.WorldLoader
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.LongAdder
 
 /**
  * Additional fields of a world not essential to the world itself.
@@ -48,6 +49,6 @@ data class WorldMetadata(
     saveTask = null
   }
 
-  val chunkReads = AtomicInteger(0)
-  val chunkWrites = AtomicInteger(0)
+  val chunkReads = LongAdder()
+  val chunkWrites = LongAdder()
 }

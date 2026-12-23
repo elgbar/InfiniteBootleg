@@ -1,7 +1,7 @@
 package no.elg.infiniteBootleg.core.events.api
 
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.LongAdder
 import kotlin.reflect.KClass
 
 object EventStatistics {
@@ -14,7 +14,7 @@ object EventStatistics {
 
   fun createRapport(): String {
     val sb = StringBuilder()
-    eventReasons.values.flatMap { it.values }.sortedByDescending { it.count.get() }.forEach {
+    eventReasons.values.flatMap { it.values }.sortedByDescending { it.count.sum() }.forEach {
       sb.appendLine(it)
     }
     return sb.toString()
@@ -27,12 +27,12 @@ object EventStatistics {
   }
 
   class EventReason(val type: KClass<out Event>, val reason: String) {
-    var count: AtomicInteger = AtomicInteger(0)
+    var count: LongAdder = LongAdder()
 
     fun increment() {
-      count.incrementAndGet()
+      count.increment()
     }
 
-    override fun toString(): String = "@|green,bold ${count.get()}x|@ of @|yellow ${type.simpleName}|@: $reason"
+    override fun toString(): String = "@|green,bold ${count.sum()}x|@ of @|yellow ${type.simpleName}|@: $reason"
   }
 }

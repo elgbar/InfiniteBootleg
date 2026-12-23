@@ -48,7 +48,7 @@ import com.badlogic.gdx.utils.SnapshotArray;
 import com.badlogic.gdx.utils.viewport.ScalingViewport;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.LongAdder;
 import no.elg.infiniteBootleg.core.events.api.ThreadType;
 import no.elg.infiniteBootleg.core.util.CompatSpriteBatch;
 
@@ -87,7 +87,7 @@ public class ImprovedGUIConsole extends AbstractConsole {
   private final Class<? extends Label> labelClass;
   private final Class<? extends ScrollPane> scrollPaneClass;
 
-  private Constructor<? extends Label> labelConstructor;
+  private final Constructor<? extends Label> labelConstructor;
 
   /**
    * Creates the console using the default skin.<br>
@@ -611,16 +611,16 @@ public class ImprovedGUIConsole extends AbstractConsole {
       return label;
     }
 
-    private final StringBuilder labelStringBuilder = new StringBuilder("");
+    private final StringBuilder labelStringBuilder = new StringBuilder();
     private long lastRefreshedFrameId = 0L;
 
-    final AtomicLong triedRefreshed = new AtomicLong(0L);
-    final AtomicLong refreshed = new AtomicLong(0L);
-    final AtomicLong failedAsyncRefreshed = new AtomicLong(0L);
-    final AtomicLong succeededAsyncRefreshed = new AtomicLong(0L);
+    final LongAdder triedRefreshed = new LongAdder();
+    final LongAdder refreshed = new LongAdder();
+    final LongAdder failedAsyncRefreshed = new LongAdder();
+    final LongAdder succeededAsyncRefreshed = new LongAdder();
 
     void refresh() {
-      triedRefreshed.incrementAndGet();
+      triedRefreshed.increment();
       if (disabled || hidden) {
         return;
       }
@@ -633,14 +633,14 @@ public class ImprovedGUIConsole extends AbstractConsole {
               if (frameId > lastKnownFrameId) {
                 refresh();
                 lastRefreshedFrameId = frameId;
-                succeededAsyncRefreshed.incrementAndGet();
+                succeededAsyncRefreshed.increment();
               } else {
-                failedAsyncRefreshed.incrementAndGet();
+                failedAsyncRefreshed.increment();
               }
             });
         return;
       }
-      refreshed.incrementAndGet();
+      refreshed.increment();
       ThreadType.RENDER.INSTANCE.requireCorrectThreadType(
           () -> "Can only refresh display on the main thread");
 

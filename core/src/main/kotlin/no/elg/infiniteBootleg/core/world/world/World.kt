@@ -134,6 +134,7 @@ import no.elg.infiniteBootleg.protobuf.world
 import java.lang.ref.WeakReference
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.LongAdder
 import java.util.concurrent.locks.StampedLock
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
@@ -399,7 +400,7 @@ abstract class World(
   fun <R> readChunks(onFailure: () -> R, action: (readableChunks: Long2ObjectMap<Chunk>) -> R): R {
     contract { callsInPlace(action, InvocationKind.AT_MOST_ONCE) }
     assertNotDisposed()
-    chunkReads.incrementAndGet()
+    chunkReads.increment()
     val stamp = chunksLock.tryReadLock(LONG_WAIT_DURATION_CHUNK_LOCK_MS, TimeUnit.MILLISECONDS)
     return if (stamp != 0L) {
       try {
@@ -416,7 +417,7 @@ abstract class World(
   private fun <R> writeChunks(onFailure: (() -> R?)? = null, action: (writableChunks: Long2ObjectMap<Chunk>) -> R): R? {
     contract { callsInPlace(action, InvocationKind.AT_MOST_ONCE) }
     assertNotDisposed()
-    chunkWrites.incrementAndGet()
+    chunkWrites.increment()
     val stamp = chunksLock.tryWriteLock(1, TimeUnit.SECONDS)
     return if (stamp != 0L) {
       try {
@@ -433,7 +434,7 @@ abstract class World(
   fun <R> readChunks(timeoutMillis: Long, onFailure: (() -> R?)? = null, onSuccess: (readableChunks: Long2ObjectMap<Chunk>) -> R?): R? {
     contract { callsInPlace(onSuccess, InvocationKind.AT_MOST_ONCE) }
     assertNotDisposed()
-    chunkReads.incrementAndGet()
+    chunkReads.increment()
     // This is a long lock, it must appear to be an atomic operation though
     val result: R?
     var acquiredLock = 0L
@@ -608,7 +609,7 @@ abstract class World(
   }
 
   private val threadLocalChunkCache = ThreadLocal.withInitial {
-    CHUNK_THREAD_LOCAL.incrementAndGet()
+    CHUNK_THREAD_LOCAL.increment()
     ThreadLocalChunkCache()
   }
 
@@ -659,7 +660,7 @@ abstract class World(
       readChunk
     }
     return if (finalChunk.valid()) {
-      CHUNK_ADDED_THREAD_LOCAL.incrementAndGet()
+      CHUNK_ADDED_THREAD_LOCAL.increment()
       localChunks.put(chunkLoc, WeakReference(finalChunk))
       cache.lastLoc = chunkLoc
       cache.lastChunk = finalChunk
@@ -1429,9 +1430,9 @@ abstract class World(
     val NEVER_CANCEL: (GdxArray<Block>?) -> Boolean = { false }
     val ACCEPT_EVERY_BLOCK: (FilterData) -> Boolean = { true }
 
-    val CHUNK_THREAD_LOCAL = AtomicInteger(0)
-    val CHUNK_REMOVED_THREAD_LOCAL = AtomicInteger(0)
-    val CHUNK_ADDED_THREAD_LOCAL = AtomicInteger(0)
+    val CHUNK_THREAD_LOCAL = LongAdder()
+    val CHUNK_REMOVED_THREAD_LOCAL = LongAdder()
+    val CHUNK_ADDED_THREAD_LOCAL = LongAdder()
 
     val EMPTY_BLOCKS_ARRAY = GdxArray<Block>(false, 0)
       get() {

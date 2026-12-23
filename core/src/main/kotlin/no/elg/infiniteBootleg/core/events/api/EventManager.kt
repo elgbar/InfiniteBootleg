@@ -8,6 +8,7 @@ import no.elg.infiniteBootleg.core.util.launchOnEventsSuspendable
 import java.lang.Boolean.TRUE
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.LongAdder
 import kotlin.reflect.KClass
 
 private val logger = KotlinLogging.logger {}
@@ -26,13 +27,13 @@ object EventManager {
   var eventsTracker: EventsTracker? = null
     private set
 
-  val activeListeners = AtomicLong(0) // active number of listeners
-  val activeOneTimeRefListeners = AtomicLong(0) // active number of one time listeners
+  val activeListeners = LongAdder() // active number of listeners
+  val activeOneTimeRefListeners = LongAdder() // active number of one time listeners
 
-  val registeredListeners = AtomicLong(0) // total number of listeners registered
-  val unregisteredListeners = AtomicLong(0) // total number of listeners unregistered
-  val dispatchedEvents = AtomicLong(0) // total number of events dispatched
-  val listenerListenedToEvent = AtomicLong(0) // total number of times all listeners has listened to events
+  val registeredListeners = LongAdder() // total number of listeners registered
+  val unregisteredListeners = LongAdder() // total number of listeners unregistered
+  val dispatchedEvents = LongAdder() // total number of events dispatched
+  val listenerListenedToEvent = LongAdder() // total number of times all listeners has listened to events
 
   fun getOrCreateEventsTracker(): EventsTracker = eventsTracker ?: EventsTracker().also { eventsTracker = it }
 
@@ -51,10 +52,10 @@ object EventManager {
    * This is to automatically un-register listeners which no longer can react to events.
    */
   fun <T : Event> registerListener(eventClass: KClass<T>, listener: EventListener<T>): RegisteredEventListener {
-    activeListeners.incrementAndGet()
+    activeListeners.increment()
     val eventListeners: Cache<EventListener<out Event>, Boolean> =
       weakListeners.get(eventClass) { Caffeine.newBuilder().weakKeys().build<EventListener<out Event>, Boolean>() }.also {
-        registeredListeners.incrementAndGet()
+        registeredListeners.increment()
       }
 
     eventListeners.put(listener, TRUE)
@@ -82,7 +83,7 @@ object EventManager {
    */
   inline fun <reified T : Event> oneShotListener(listener: EventListener<T>) {
     val handled = AtomicBoolean(false)
-    activeOneTimeRefListeners.incrementAndGet()
+    activeOneTimeRefListeners.increment()
     oneShotStrongRefs.put(
       listener,
       registerListener<T> {
@@ -100,7 +101,7 @@ object EventManager {
       val storedThis = oneShotStrongRefs.getIfPresent(listener)
       if (storedThis != null) {
         storedThis.removeListener()
-        activeOneTimeRefListeners.decrementAndGet()
+        activeOneTimeRefListeners.decrement()
       } else {
         logger.error { "Could not remove one shot listener $listener" }
       }
@@ -129,13 +130,13 @@ object EventManager {
   // impl note: Not inline to make it easier to track during profiling/debugging
   fun <T : Event> dispatchEvent(eventClass: KClass<T>, event: T, reason: String? = null) {
     (event as? ThreadedEvent)?.checkDispatchThread()
-    dispatchedEvents.incrementAndGet()
+    dispatchedEvents.increment()
 
     weakListeners.getIfPresent(eventClass)?.asMap()?.keys?.forEach {
       try {
         @Suppress("UNCHECKED_CAST")
         val listener = it as EventListener<T>
-        listenerListenedToEvent.incrementAndGet()
+        listenerListenedToEvent.increment()
         eventsTracker?.onEventListenedTo(event, listener)
         listener.handle(event)
       } catch (e: Exception) {

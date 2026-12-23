@@ -13,8 +13,8 @@ class RegisteredEventListener private constructor(private val listener: EventLis
    * Removes the listener
    */
   fun removeListener() {
-    EventManager.unregisteredListeners.incrementAndGet()
-    EventManager.activeListeners.decrementAndGet()
+    EventManager.unregisteredListeners.increment()
+    EventManager.activeListeners.decrement()
     EventManager.weakListeners.getIfPresent(eventClass)?.invalidate(listener)
     EventManager.oneShotStrongRefs.invalidate(listener)
     EventManager.eventsTracker?.onListenerUnregistered(eventClass, listener)
