@@ -14,6 +14,6 @@ fun main(args: Array<String>) {
   Settings.client = false
   val config = HeadlessApplicationConfiguration()
   config.updatesPerSecond = (if (Settings.tps < 0) DEFAULT_TICKS_PER_SECOND else Settings.tps).toInt()
-  val main: Main = ServerMain(progArgs, startTime)
+  val main: Main = ServerMain(progArgs, startTime, config)
   HeadlessApplication(main, config)
 }

@@ -3,6 +3,8 @@ package no.elg.infiniteBootleg.client.main
 import com.badlogic.ashley.core.Entity
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.InputMultiplexer
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Graphics
 import com.badlogic.gdx.graphics.GL20
 import com.kotcrab.vis.ui.VisUI
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -11,6 +13,7 @@ import no.elg.infiniteBootleg.client.assets.InfAssetsImpl.Companion.CLEAR_COLOR_
 import no.elg.infiniteBootleg.client.assets.InfAssetsImpl.Companion.CLEAR_COLOR_B
 import no.elg.infiniteBootleg.client.assets.InfAssetsImpl.Companion.CLEAR_COLOR_G
 import no.elg.infiniteBootleg.client.assets.InfAssetsImpl.Companion.CLEAR_COLOR_R
+import no.elg.infiniteBootleg.client.config.ClientSettings
 import no.elg.infiniteBootleg.client.console.InGameConsoleHandler
 import no.elg.infiniteBootleg.client.console.commands.ClientCommands
 import no.elg.infiniteBootleg.client.input.GlobalInputListener
@@ -29,20 +32,24 @@ import no.elg.infiniteBootleg.client.world.world.ServerClientWorld
 import no.elg.infiniteBootleg.client.world.world.SinglePlayerWorld
 import no.elg.infiniteBootleg.core.args.ProgramArgs
 import no.elg.infiniteBootleg.core.assets.InfAssets
+import no.elg.infiniteBootleg.core.config.PlatformConfig
 import no.elg.infiniteBootleg.core.main.CommonMain
 import no.elg.infiniteBootleg.core.main.Main
 import no.elg.infiniteBootleg.core.net.ServerClient
 import no.elg.infiniteBootleg.core.util.FailureWatchdog
 import no.elg.infiniteBootleg.core.world.generator.chunk.ChunkFactory
 import java.awt.Toolkit
+import java.lang.System.console
 import java.time.Instant
 
 private val logger = KotlinLogging.logger {}
 
-class ClientMain(progArgs: ProgramArgs, startTime: Instant) : CommonMain<InGameConsoleHandler>(progArgs, startTime) {
+class ClientMain(progArgs: ProgramArgs, startTime: Instant, config: Lwjgl3ApplicationConfiguration) : CommonMain<InGameConsoleHandler>(progArgs, startTime) {
   val inputMultiplexer: InputMultiplexer = InputMultiplexer()
 
   val assets: InfAssets = InfAssetsImpl()
+
+  val config: ClientSettings = ClientSettings(config)
 
   override val packetSender: ClientPacketSender get() = ClientPacketSender
 
@@ -180,5 +187,6 @@ class ClientMain(progArgs: ProgramArgs, startTime: Instant) : CommonMain<InGameC
     val scale = if (Toolkit.getDefaultToolkit().screenSize.width > 2560) 2 else 1
 
     fun inst(): ClientMain = Main.inst() as? ClientMain ?: throw IllegalStateException("Cannot get client main as a server")
+
   }
 }

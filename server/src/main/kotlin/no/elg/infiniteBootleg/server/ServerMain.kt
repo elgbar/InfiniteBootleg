@@ -2,6 +2,7 @@ package no.elg.infiniteBootleg.server
 
 import com.badlogic.ashley.core.Entity
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.backends.headless.HeadlessApplicationConfiguration
 import io.github.oshai.kotlinlogging.KotlinLogging
 import no.elg.infiniteBootleg.core.Settings
 import no.elg.infiniteBootleg.core.args.ProgramArgs
@@ -12,6 +13,7 @@ import no.elg.infiniteBootleg.core.main.Main
 import no.elg.infiniteBootleg.core.net.clientBoundDisconnectPlayerPacket
 import no.elg.infiniteBootleg.core.world.generator.chunk.PerlinChunkGenerator
 import no.elg.infiniteBootleg.core.world.world.World
+import no.elg.infiniteBootleg.server.config.ServerSettings
 import no.elg.infiniteBootleg.server.console.HeadlessGameConsoleHandler
 import no.elg.infiniteBootleg.server.net.NettyServer
 import no.elg.infiniteBootleg.server.net.ServerPacketSender
@@ -23,7 +25,7 @@ private val logger = KotlinLogging.logger {}
 /**
  * @author Elg
  */
-class ServerMain(progArgs: ProgramArgs, startTime: Instant) : CommonMain<HeadlessGameConsoleHandler>(progArgs, startTime) {
+class ServerMain(progArgs: ProgramArgs, startTime: Instant, config: HeadlessApplicationConfiguration) : CommonMain<HeadlessGameConsoleHandler>(progArgs, startTime) {
 
   override lateinit var packetSender: ServerPacketSender
     private set
@@ -31,6 +33,8 @@ class ServerMain(progArgs: ProgramArgs, startTime: Instant) : CommonMain<Headles
     get() = false
   override val isMultiplayer: Boolean
     get() = true
+
+  val config: ServerSettings = ServerSettings(config)
 
   lateinit var serverWorld: ServerWorld
     private set

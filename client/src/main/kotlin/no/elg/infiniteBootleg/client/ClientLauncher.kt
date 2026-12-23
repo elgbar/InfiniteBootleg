@@ -19,8 +19,8 @@ fun main(args: Array<String>) {
   val startTime = Instant.now()
   val progArgs = ClientProgramArgs(args)
   Settings.client = true
-  val main: Main = ClientMain(progArgs, startTime)
   val config = Lwjgl3ApplicationConfiguration()
+  val main = ClientMain(progArgs, startTime, config)
   config.disableAudio(true)
   config.setWindowedMode(defaultDisplayWidth / 2, defaultDisplayHeight / 2)
   config.useVsync(Settings.vsync)
@@ -36,6 +36,7 @@ fun main(args: Array<String>) {
   config.setTitle(title)
   config.setBackBufferConfig(8, 8, 8, 8, 0, 0, Settings.msaa)
   config.setForegroundFPS(Lwjgl3ApplicationConfiguration.getDisplayMode().refreshRate.coerceAtMost(Settings.foregroundFPS))
+  config.setIdleFPS(main.config.backgroundFPS)
   config.setWindowIcon("textures/icon_64.png")
   val minorGLSLVersion = if (SharedLibraryLoader.os == MacOsX) 1 else 2
   config.setOpenGLEmulation(Lwjgl3ApplicationConfiguration.GLEmulation.GL32, 4, minorGLSLVersion)
