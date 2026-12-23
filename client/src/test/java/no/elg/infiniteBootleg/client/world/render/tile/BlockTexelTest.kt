@@ -12,27 +12,27 @@ class BlockTexelTest {
   @Test
   @DisplayName("every field keeps its largest value without touching the others")
   fun fieldsDoNotOverlap() {
-    val image = BlockTexel(BlockTexel.MAX_IMAGE_LAYERS - 1, BlockBackground.NONE, BlockShape.FULL, 0, 0, false)
+    val image = BlockTexel(BlockTexel.MAX_IMAGE_LAYERS - 1, BlockBackground.NONE, BlockShape.FULL, false, 0, false)
     assertEquals(BlockTexel.MAX_IMAGE_LAYERS - 1, image.imageLayer)
     assertEquals(BlockBackground.NONE, image.background)
 
-    val background = BlockTexel(0, BlockBackground.SKY_ABOVE_CAVE, BlockShape.FULL, 0, 0, false)
+    val background = BlockTexel(0, BlockBackground.SKY_ABOVE_CAVE, BlockShape.FULL, false, 0, false)
     assertEquals(0, background.imageLayer)
     assertEquals(BlockBackground.SKY_ABOVE_CAVE, background.background)
     assertEquals(BlockShape.FULL, background.shape)
 
-    val shape = BlockTexel(0, BlockBackground.NONE, BlockShape.STAIR_SW, 0, 0, false)
+    val shape = BlockTexel(0, BlockBackground.NONE, BlockShape.STAIR_SW, false, 0, false)
     assertEquals(BlockBackground.NONE, shape.background)
     assertEquals(BlockShape.STAIR_SW, shape.shape)
-    assertEquals(0, shape.openEdges)
+    assertFalse(shape.isSolid)
 
-    val edges = BlockTexel(0, BlockBackground.NONE, BlockShape.FULL, 15, 0, false)
-    assertEquals(BlockShape.FULL, edges.shape)
-    assertEquals(15, edges.openEdges)
-    assertEquals(0, edges.opacityIndex)
+    val solid = BlockTexel(0, BlockBackground.NONE, BlockShape.FULL, true, 0, false)
+    assertEquals(BlockShape.FULL, solid.shape)
+    assertTrue(solid.isSolid)
+    assertEquals(0, solid.opacityIndex)
 
-    val opacity = BlockTexel(0, BlockBackground.NONE, BlockShape.FULL, 0, BlockTexel.MAX_OPACITIES - 1, false)
-    assertEquals(0, opacity.openEdges)
+    val opacity = BlockTexel(0, BlockBackground.NONE, BlockShape.FULL, false, BlockTexel.MAX_OPACITIES - 1, false)
+    assertFalse(opacity.isSolid)
     assertEquals(BlockTexel.MAX_OPACITIES - 1, opacity.opacityIndex)
     assertFalse(opacity.isSky)
   }
@@ -40,10 +40,10 @@ class BlockTexelTest {
   @Test
   @DisplayName("open sky is kept next to the other fields")
   fun skyIsKept() {
-    val texel = BlockTexel(5, BlockBackground.SKY, BlockShape.STAIR_NE, BlockTexel.EDGE_WEST, 3, true)
+    val texel = BlockTexel(5, BlockBackground.SKY, BlockShape.STAIR_NE, true, 3, true)
     assertTrue(texel.isSky)
     assertEquals(5, texel.imageLayer)
-    assertEquals(BlockTexel.EDGE_WEST, texel.openEdges)
+    assertTrue(texel.isSolid)
     assertEquals(3, texel.opacityIndex)
   }
 

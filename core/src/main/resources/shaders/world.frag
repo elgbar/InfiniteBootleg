@@ -26,24 +26,23 @@ bool isCutAway(ivec2 p, uint blockShape) {
   return false;
 }
 
-// How many outlines cross this pixel. They are blended one by one, so a corner is not the same as an edge
-int outlineCount(ivec2 p, uint blockShape, uint edges) {
-  int count = 0;
-  if (!isCutAway(p, blockShape)) {
-    if (p.y == LAST && (edges & EDGE_NORTH) != 0u) count++;
-    if (p.x == LAST && (edges & EDGE_EAST) != 0u) count++;
-    if (p.y == 0 && (edges & EDGE_SOUTH) != 0u) count++;
-    if (p.x == 0 && (edges & EDGE_WEST) != 0u) count++;
-  }
-  if (blockShape == SHAPE_FULL) return count;
+// texelFetch outside a texture is undefined, and the far edge of the quad can round up to the first pixel outside the region
+ivec2 insideRegion(ivec2 pixel) { return clamp(pixel, ivec2(0), textureSize(u_blocks, 0) * BLOCK_PIXELS - 1); }
 
-  // The two edges along the cut are always drawn, on the solid side of it
-  bool cutRight = blockShape == SHAPE_STAIR_NE || blockShape == SHAPE_STAIR_SE;
-  bool cutTop = blockShape == SHAPE_STAIR_NE || blockShape == SHAPE_STAIR_NW;
-  int solidX = cutRight ? HALF - 1 : HALF;
-  int solidY = cutTop ? HALF - 1 : HALF;
-  if (p.y == solidY && (p.x >= HALF) == cutRight) count++;
-  if (p.x == solidX && (p.y >= HALF) == cutTop) count++;
+bool isSolidAt(ivec2 pixel) {
+  ivec2 inside = insideRegion(pixel);
+  uint texel = blockTexel(inside / BLOCK_PIXELS);
+  return isSolid(texel) && !isCutAway(inside & LAST, shape(texel));
+}
+
+// How many outlines cross this pixel. They are blended one by one, so a corner is not the same as an edge
+int outlineCount(ivec2 pixel) {
+  if (!isSolidAt(pixel)) return 0;
+  int count = 0;
+  if (!isSolidAt(pixel + ivec2(0, 1))) count++;
+  if (!isSolidAt(pixel + ivec2(1, 0))) count++;
+  if (!isSolidAt(pixel - ivec2(0, 1))) count++;
+  if (!isSolidAt(pixel - ivec2(1, 0))) count++;
   return count;
 }
 
@@ -57,11 +56,9 @@ vec3 blendOutline(vec3 outline, vec3 color) {
 }
 
 void main() {
-  ivec2 pixel = ivec2(floor(v_pixel));
+  ivec2 pixel = insideRegion(ivec2(floor(v_pixel)));
   ivec2 p = pixel & LAST;
-  // The far edge of the quad can round up to the first pixel outside the region
-  ivec2 block = min(pixel / BLOCK_PIXELS, textureSize(u_blocks, 0) - 1);
-  uint texel = blockTexel(block);
+  uint texel = blockTexel(pixel / BLOCK_PIXELS);
   uint blockShape = shape(texel);
 
   vec3 color = vec3(0.0);
@@ -78,7 +75,7 @@ void main() {
     color = mix(color, front.rgb, front.a);
   }
 
-  int outlines = outlineCount(p, blockShape, openEdges(texel));
+  int outlines = outlineCount(pixel);
   if (outlines > 0) {
     vec3 outline = image(p, CAVE_LAYER).rgb * u_outlineStrength;
     for (int i = 0; i < outlines; i++) color = blendOutline(outline, color);

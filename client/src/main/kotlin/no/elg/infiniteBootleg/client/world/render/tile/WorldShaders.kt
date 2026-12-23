@@ -27,17 +27,12 @@ object WorldShaders {
       BlockBackground.entries.associate { "BACKGROUND_${it.name}" to it.ordinal } +
       mapOf(
         "NO_IMAGE" to BlockImages.NO_IMAGE,
-        "EDGE_NORTH" to BlockTexel.EDGE_NORTH,
-        "EDGE_EAST" to BlockTexel.EDGE_EAST,
-        "EDGE_SOUTH" to BlockTexel.EDGE_SOUTH,
-        "EDGE_WEST" to BlockTexel.EDGE_WEST,
         "IMAGE_MASK" to BlockTexel.IMAGE_MASK,
         "BACKGROUND_SHIFT" to BlockTexel.BACKGROUND_SHIFT,
         "BACKGROUND_MASK" to BlockTexel.BACKGROUND_MASK,
         "SHAPE_SHIFT" to BlockTexel.SHAPE_SHIFT,
         "SHAPE_MASK" to BlockTexel.SHAPE_MASK,
-        "EDGES_SHIFT" to BlockTexel.EDGES_SHIFT,
-        "EDGES_MASK" to BlockTexel.EDGES_MASK,
+        "SOLID_BIT" to BlockTexel.SOLID_BIT,
         "OPACITY_SHIFT" to BlockTexel.OPACITY_SHIFT,
         "OPACITY_MASK" to BlockTexel.OPACITY_MASK,
         "SKY_BIT" to BlockTexel.SKY_BIT

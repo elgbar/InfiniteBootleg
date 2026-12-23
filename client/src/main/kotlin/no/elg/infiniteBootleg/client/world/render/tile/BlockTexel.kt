@@ -21,14 +21,14 @@ value class BlockTexel(val bits: Int) {
     imageLayer: Int,
     background: BlockBackground,
     shape: BlockShape,
-    openEdges: Int,
+    isSolid: Boolean,
     opacityIndex: Int,
     isSky: Boolean
   ) : this(
     imageLayer or
       (background.ordinal shl BACKGROUND_SHIFT) or
       (shape.ordinal shl SHAPE_SHIFT) or
-      (openEdges shl EDGES_SHIFT) or
+      (if (isSolid) SOLID_BIT else 0) or
       (opacityIndex shl OPACITY_SHIFT) or
       (if (isSky) SKY_BIT else 0)
   )
@@ -36,7 +36,7 @@ value class BlockTexel(val bits: Int) {
   val imageLayer: Int get() = bits and IMAGE_MASK
   val background: BlockBackground get() = BlockBackground.entries[(bits ushr BACKGROUND_SHIFT) and BACKGROUND_MASK]
   val shape: BlockShape get() = BlockShape.entries[(bits ushr SHAPE_SHIFT) and SHAPE_MASK]
-  val openEdges: Int get() = (bits ushr EDGES_SHIFT) and EDGES_MASK
+  val isSolid: Boolean get() = bits and SOLID_BIT != 0
   val opacityIndex: Int get() = (bits ushr OPACITY_SHIFT) and OPACITY_MASK
   val isSky: Boolean get() = bits and SKY_BIT != 0
 
@@ -44,21 +44,15 @@ value class BlockTexel(val bits: Int) {
     const val MAX_IMAGE_LAYERS = 1 shl 10
     const val MAX_OPACITIES = 1 shl 4
 
-    const val EDGE_NORTH = 1
-    const val EDGE_EAST = 2
-    const val EDGE_SOUTH = 4
-    const val EDGE_WEST = 8
-
     internal const val IMAGE_MASK = MAX_IMAGE_LAYERS - 1
     internal const val BACKGROUND_SHIFT = 10
     internal const val BACKGROUND_MASK = 3
     internal const val SHAPE_SHIFT = 12
     internal const val SHAPE_MASK = 7
-    internal const val EDGES_SHIFT = 15
-    internal const val EDGES_MASK = 15
-    internal const val OPACITY_SHIFT = 19
+    internal const val SOLID_BIT = 1 shl 15
+    internal const val OPACITY_SHIFT = 16
     internal const val OPACITY_MASK = MAX_OPACITIES - 1
-    internal const val SKY_BIT = 1 shl 23
+    internal const val SKY_BIT = 1 shl 20
 
     /**
      * @param isInvisible If the block itself is not drawn, true for marker blocks

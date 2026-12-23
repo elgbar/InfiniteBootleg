@@ -300,23 +300,14 @@ class BlockRegion(private val world: World) : Disposable {
     val shape = if (isInvisible || block == null) BlockShape.FULL else block.shape
 
     var layer = BlockImages.NO_IMAGE
-    var openEdges = 0
-    if (block != null && !isMarker && (!isInvisible || materialImages.isCollidable)) {
+    if (block != null && !isInvisible) {
       val north = blockAt(worldX, worldY + 1)
       val east = blockAt(worldX + 1, worldY)
       val south = blockAt(worldX, worldY - 1)
       val west = blockAt(worldX - 1, worldY)
-      if (!isInvisible) {
-        layer = materialImages.neighborLayer(north.materialOrAir(), east.materialOrAir(), south.materialOrAir(), west.materialOrAir())
-        if (layer == BlockImages.NO_IMAGE) {
-          layer = materialImages.layer(if (materialImages.isRotatable && !shape.isStair) quarterTurns(worldX, worldY) else 0)
-        }
-      }
-      if (materialImages.isCollidable) {
-        if (isOpen(north)) openEdges = openEdges or BlockTexel.EDGE_NORTH
-        if (isOpen(east)) openEdges = openEdges or BlockTexel.EDGE_EAST
-        if (isOpen(south)) openEdges = openEdges or BlockTexel.EDGE_SOUTH
-        if (isOpen(west)) openEdges = openEdges or BlockTexel.EDGE_WEST
+      layer = materialImages.neighborLayer(north.materialOrAir(), east.materialOrAir(), south.materialOrAir(), west.materialOrAir())
+      if (layer == BlockImages.NO_IMAGE) {
+        layer = materialImages.layer(if (materialImages.isRotatable && !shape.isStair) quarterTurns(worldX, worldY) else 0)
       }
     }
 
@@ -331,13 +322,11 @@ class BlockRegion(private val world: World) : Disposable {
         topLightY = topLight
       ),
       shape = shape,
-      openEdges = openEdges,
+      isSolid = !isMarker && materialImages.isCollidable,
       opacityIndex = materialImages.opacityIndex,
       isSky = worldY > topLight
     )
   }
-
-  private fun isOpen(neighbor: Block?): Boolean = neighbor.isMarkerBlock() || !neighbor.materialOrAir().isCollidable
 
   private fun quarterTurns(worldX: WorldCoord, worldY: WorldCoord): Int =
     (rotationNoise.getNoisePositive(worldX, worldY) * BlockImages.QUARTER_TURNS).toInt() % BlockImages.QUARTER_TURNS
