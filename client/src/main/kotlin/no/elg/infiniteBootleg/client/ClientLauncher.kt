@@ -7,7 +7,6 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import no.elg.infiniteBootleg.client.args.ClientProgramArgs
 import no.elg.infiniteBootleg.client.main.ClientMain
 import no.elg.infiniteBootleg.core.Settings
-import no.elg.infiniteBootleg.core.main.Main
 import no.elg.infiniteBootleg.core.util.defaultDisplayHeight
 import no.elg.infiniteBootleg.core.util.defaultDisplayWidth
 import java.time.Instant

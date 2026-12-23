@@ -4,7 +4,6 @@ import com.badlogic.ashley.core.Entity
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.InputMultiplexer
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration
-import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Graphics
 import com.badlogic.gdx.graphics.GL20
 import com.kotcrab.vis.ui.VisUI
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -32,14 +31,12 @@ import no.elg.infiniteBootleg.client.world.world.ServerClientWorld
 import no.elg.infiniteBootleg.client.world.world.SinglePlayerWorld
 import no.elg.infiniteBootleg.core.args.ProgramArgs
 import no.elg.infiniteBootleg.core.assets.InfAssets
-import no.elg.infiniteBootleg.core.config.PlatformConfig
 import no.elg.infiniteBootleg.core.main.CommonMain
 import no.elg.infiniteBootleg.core.main.Main
 import no.elg.infiniteBootleg.core.net.ServerClient
 import no.elg.infiniteBootleg.core.util.FailureWatchdog
 import no.elg.infiniteBootleg.core.world.generator.chunk.ChunkFactory
 import java.awt.Toolkit
-import java.lang.System.console
 import java.time.Instant
 
 private val logger = KotlinLogging.logger {}

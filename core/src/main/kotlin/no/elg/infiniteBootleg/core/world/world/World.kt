@@ -133,7 +133,6 @@ import no.elg.infiniteBootleg.protobuf.WorldKt
 import no.elg.infiniteBootleg.protobuf.world
 import java.lang.ref.WeakReference
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.LongAdder
 import java.util.concurrent.locks.StampedLock
 import kotlin.contracts.InvocationKind
@@ -641,6 +640,7 @@ abstract class World(
         cache.lastChunk = localChunk
         return localChunk
       } else {
+        CHUNK_REMOVED_THREAD_LOCAL.increment()
         localChunks.remove(chunkLoc)
       }
     }

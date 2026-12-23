@@ -6,7 +6,6 @@ import com.badlogic.gdx.utils.Timer
 import kotlinx.coroutines.CoroutineDispatcher
 import no.elg.infiniteBootleg.core.util.generateUUIDFromLong
 import no.elg.infiniteBootleg.core.world.loader.WorldLoader
-import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.LongAdder
 
 /**

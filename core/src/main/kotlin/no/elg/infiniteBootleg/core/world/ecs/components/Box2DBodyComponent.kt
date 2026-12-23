@@ -31,10 +31,6 @@ import no.elg.infiniteBootleg.core.world.ecs.creation.createSpellBodyComponent
 import no.elg.infiniteBootleg.protobuf.EntityKt
 import no.elg.infiniteBootleg.protobuf.EntityKt.box2D
 import no.elg.infiniteBootleg.protobuf.ProtoWorld
-import no.elg.infiniteBootleg.protobuf.ProtoWorld.Entity.Box2D.BodyType.DOOR
-import no.elg.infiniteBootleg.protobuf.ProtoWorld.Entity.Box2D.BodyType.FALLING_BLOCK
-import no.elg.infiniteBootleg.protobuf.ProtoWorld.Entity.Box2D.BodyType.PLAYER
-import no.elg.infiniteBootleg.protobuf.ProtoWorld.Entity.Box2D.BodyType.SPELL
 
 private val logger = KotlinLogging.logger {}
 

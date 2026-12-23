@@ -6,8 +6,6 @@ import com.badlogic.gdx.utils.BufferUtils
 import io.github.oshai.kotlinlogging.KotlinLogging
 import no.elg.infiniteBootleg.client.world.render.light.GpuTimer
 import no.elg.infiniteBootleg.core.Settings
-import org.lwjgl.opengl.GL11
-import org.lwjgl.opengl.GL33
 
 private val logger = KotlinLogging.logger {}
 

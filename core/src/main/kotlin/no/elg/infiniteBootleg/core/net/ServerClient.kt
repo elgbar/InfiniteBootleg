@@ -7,7 +7,6 @@ import io.netty.channel.ChannelFuture
 import no.elg.infiniteBootleg.core.events.ContainerEvent
 import no.elg.infiniteBootleg.core.events.api.EventManager
 import no.elg.infiniteBootleg.core.events.api.RegisteredEventListener
-import no.elg.infiniteBootleg.core.inventory.container.ContainerOwner.EntityOwner
 import no.elg.infiniteBootleg.core.util.Progress
 import no.elg.infiniteBootleg.core.util.WorldCompactLoc
 import no.elg.infiniteBootleg.core.world.world.World

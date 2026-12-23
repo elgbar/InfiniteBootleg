@@ -15,7 +15,6 @@ import no.elg.infiniteBootleg.core.world.ecs.components.transients.SpellStateCom
 import no.elg.infiniteBootleg.core.world.ecs.components.transients.tags.TransientEntityTag.Companion.isTransientEntity
 import no.elg.infiniteBootleg.core.world.magic.SpellState
 import no.elg.infiniteBootleg.core.world.world.World
-import no.elg.infiniteBootleg.protobuf.ProtoWorld.Entity.EntityType.SPELL
 import java.util.concurrent.CompletableFuture
 
 fun Engine.createSpellEntity(

@@ -27,7 +27,7 @@ object EventStatistics {
   }
 
   class EventReason(val type: KClass<out Event>, val reason: String) {
-    var count: LongAdder = LongAdder()
+    val count: LongAdder = LongAdder()
 
     fun increment() {
       count.increment()

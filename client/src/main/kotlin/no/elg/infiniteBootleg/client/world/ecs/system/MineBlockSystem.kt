@@ -21,8 +21,6 @@ import no.elg.infiniteBootleg.core.world.ecs.components.inventory.ContainerCompo
 import no.elg.infiniteBootleg.core.world.ecs.components.inventory.HotbarComponent.Companion.selectedItem
 import no.elg.infiniteBootleg.core.world.ecs.components.required.WorldComponent.Companion.world
 import no.elg.infiniteBootleg.core.world.ecs.components.transients.CurrentlyBreakingComponent
-import no.elg.infiniteBootleg.core.world.ecs.components.transients.CurrentlyBreakingComponent.BreakingUpdateState.BROKEN_GIVE_BLOCK
-import no.elg.infiniteBootleg.core.world.ecs.components.transients.CurrentlyBreakingComponent.BreakingUpdateState.CONTINUE_BREAKING
 import no.elg.infiniteBootleg.core.world.ecs.components.transients.CurrentlyBreakingComponent.Companion.currentlyBreakingComponentOrNull
 import no.elg.infiniteBootleg.core.world.ecs.localPlayerFamily
 
